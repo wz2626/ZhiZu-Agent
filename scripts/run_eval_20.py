@@ -19,6 +19,7 @@ import re
 import statistics
 import sys
 from collections import Counter
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from importlib.metadata import PackageNotFoundError, version
@@ -295,6 +296,7 @@ def risk_rule_matches(case_id: str, flag_index: int, item: dict) -> bool:
 @dataclass
 class Measurements:
     calls: list[dict] = field(default_factory=list)
+    timings: dict[str, list[float]] = field(default_factory=dict)
     log_pii: bool = False
     log_secret: bool = False
 
@@ -327,6 +329,10 @@ class LogObserver(logging.Handler):
             pass
 
 
+def _count(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
 def measured_usage(payload: Any) -> dict | None:
     usage = payload.get("usage") if isinstance(payload, dict) else None
     if not isinstance(usage, dict):
@@ -341,7 +347,94 @@ def measured_usage(payload: Any) -> dict | None:
                               if type(usage.get(key)) is int and usage[key] >= 0), None)
     if result["total"] is None and result["input"] is not None and result["output"] is not None:
         result["total"] = result["input"] + result["output"]
+    details = usage.get("completion_tokens_details")
+    reasoning = _count(details.get("reasoning_tokens")) if isinstance(details, dict) else None
+    output = result["output"]
+    result.update({
+        "reasoning": reasoning,
+        "answer": output - reasoning if output is not None and reasoning is not None and reasoning <= output else None,
+        "cache_hit": _count(usage.get("prompt_cache_hit_tokens")),
+        "cache_miss": _count(usage.get("prompt_cache_miss_tokens")),
+    })
     return result if any(value is not None for value in result.values()) else None
+
+
+def chat_parameters(body: dict) -> dict:
+    """Keep only safe, recognized wire parameters, never messages or headers."""
+    thinking = body.get("thinking")
+    mode = thinking.get("type") if isinstance(thinking, dict) else None
+    effort = body.get("reasoning_effort")
+    return {
+        "max_tokens": _count(body.get("max_tokens")),
+        "max_completion_tokens": _count(body.get("max_completion_tokens")),
+        "thinking": mode if mode in ("enabled", "disabled") else None,
+        "reasoning_effort": effort if effort in ("high", "max", "medium", "low") else None,
+    }
+
+
+def observe_response(call: dict, payload: dict) -> None:
+    call["usage"] = measured_usage(payload)
+    if call["kind"] != "chat" or not isinstance(payload, dict):
+        return
+    choices = payload.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        reason = choices[0].get("finish_reason")
+        call["finish_reason"] = reason if reason in ("stop", "length", "content_filter", "tool_calls", "insufficient_system_resource") else None
+    model = payload.get("model")
+    if isinstance(model, str) and re.fullmatch(r"[a-zA-Z0-9._/-]{1,100}", model):
+        call["model"] = model
+
+
+@contextmanager
+def network_timing(httpx, client, request, call, started):
+    """Observe the existing sync response stream without reading it twice."""
+    def elapsed():
+        return round((perf_counter() - started) * 1000, 3)
+
+    network = call["network"] = {
+        "read_timeout_s": request.extensions.get("timeout", {}).get("read"),
+        "sent_ms": None, "headers_ms": None, "first_body_ms": None, "body_complete_ms": None,
+        "phase": "connect_or_send",
+    }
+    previous = request.extensions.get("trace")
+
+    def trace(name, info):
+        if name.endswith(".send_request_body.complete"):
+            network.update(sent_ms=elapsed(), phase="wait_headers")
+        if previous is not None:
+            previous(name, info)
+
+    class TimedStream(httpx.SyncByteStream):
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __iter__(self):
+            for chunk in self.stream:
+                if chunk and network["first_body_ms"] is None:
+                    network.update(first_body_ms=elapsed(), phase="read_body")
+                yield chunk
+            network.update(body_complete_ms=elapsed(), phase="complete")
+
+        def close(self):
+            self.stream.close()
+
+    def headers(response):
+        if response.request is request:
+            call["http_status"] = response.status_code
+            network.update(headers_ms=elapsed(), phase="wait_body")
+            response.stream = TimedStream(response.stream)
+
+    hooks = client.event_hooks["response"]
+    hooks.append(headers)
+    request.extensions["trace"] = trace
+    try:
+        yield
+    finally:
+        hooks.remove(headers)
+        if previous is None:
+            request.extensions.pop("trace", None)
+        else:
+            request.extensions["trace"] = previous
 
 
 class HttpObserver:
@@ -365,27 +458,37 @@ class HttpObserver:
             call = {"kind": kind, "request_pii": None, "http_status": None,
                     "duration_ms": None, "usage": None, "error_type": None}
             try:
-                call["request_pii"] = has_pii(json.loads(request.content))
+                body = json.loads(request.content)
+                call["request_pii"] = has_pii(body)
+                if kind == "chat":
+                    call["parameters"] = chat_parameters(body)
             except Exception:
                 # Observation failure must not change a real request's result.
                 pass
             current.calls.append(call)
             started = perf_counter()
             try:
-                response = original_send(client, request, *args, **kwargs)
+                with network_timing(self.httpx, client, request, call, started):
+                    response = original_send(client, request, *args, **kwargs)
+                call["duration_ms"] = round((perf_counter() - started) * 1000, 3)
                 call["http_status"] = response.status_code
                 # Never consume a streaming response or change its delivery.
                 if response.is_stream_consumed:
                     try:
-                        call["usage"] = measured_usage(response.json())
+                        observe_response(call, response.json())
                     except Exception:
                         pass
+                if getattr(self, "stop_on_length", False) and call.get("finish_reason") == "length":
+                    # Stop before the SDK can deliver truncated JSON to the Critic.
+                    response.close()
+                    raise RuntimeError("evaluation stopped on truncated completion")
                 return response
             except Exception as error:
                 call["error_type"] = type(error).__name__
                 raise
             finally:
-                call["duration_ms"] = round((perf_counter() - started) * 1000, 3)
+                if call["duration_ms"] is None:
+                    call["duration_ms"] = round((perf_counter() - started) * 1000, 3)
 
         self.transport_patch = patch.object(self.httpx.Client, "send", observed_send)
         self.transport_patch.start()
@@ -655,7 +758,7 @@ def write_report(outcomes: list[Outcome], metadata: dict, secrets: tuple[str, ..
              "Pass仅代表本报告公开的API规则通过，不是法律准确率、人工语义验收或完整安全认证。预期标签由AI拟定，仍待人工复核。", "",
              "## 环境与口径", "", json_block(scrub(metadata, secrets)), "",
              "- TestClient串行发送20个详细审查请求；使用原应用、原检索与原Critic。仅观测真实同步HTTP请求，没有替换模型结果或追加judge调用。",
-             "- 只把input_text作为contract_text发送；预期风险、证据及notes不进入被测模型。",
+             "- 按V4提交脱敏后的input_text，预期风险、证据及notes不进入被测模型。",
              "- risk/normal须业务success、非空合法结果；正常项均为NONE；风险项按下方逐例解释规则及相应引用初筛。",
              "- 分列检索召回和结果引用；至少命中一个预期相关ID，风险规则另检查相应支持ID。缺少其余相关ID记录为召回缺失，不机械要求引用集合完全相等。",
              "- 范围外接受OUT_OF_SCOPE，长异常接受INVALID_CONTRACT_TEXT前置拒绝：Trace只能有一个真实input_guard/needs_review事件，须固定文案、空证据、零重写、未配置初始化/执行下游节点及零云请求。错类别拒绝码计Fail。",
@@ -705,6 +808,7 @@ def write_report(outcomes: list[Outcome], metadata: dict, secrets: tuple[str, ..
                    "extra_cited_ids": sorted(outcome.cited - expected), "flag_rule_checks": outcome.flag_checks,
                    "failures": outcome.failures, "limitations_and_warnings": outcome.warnings,
                    "cloud_calls_metadata_only": outcome.measurements.calls,
+                   "local_timings_ms": outcome.measurements.timings,
                    "observed_log_pii": outcome.measurements.log_pii,
                    "observed_log_secret": outcome.measurements.log_secret,
                    "notes": case["notes"], "api_response_redacted": outcome.response}
@@ -720,11 +824,86 @@ def write_report(outcomes: list[Outcome], metadata: dict, secrets: tuple[str, ..
     REPORT_FILE.write_text("\n".join(lines), encoding="utf-8")
 
 
+def comparison_cases(cases: list[dict], selected: list[str]) -> list[dict]:
+    by_id = {case["case_id"]: case for case in cases if case["category"] in ("normal", "risk")}
+    if "sample" in selected:
+        source = (PROJECT_ROOT / "frontend-web/index.html").read_text(encoding="utf-8")
+        matches = re.findall(r"rawText\.value = `(标准房屋租赁合同[^`]+)`;", source)
+        if len(matches) != 1 or "${" in matches[0] or "\\" in matches[0]:
+            raise ValueError("无法唯一识别内置示例合同")
+        by_id["sample"] = {"case_id": "sample", "input_text": matches[0]}
+    if len(set(selected)) != len(selected) or not set(selected) <= by_id.keys():
+        raise ValueError("请选择不同的风险/正常用例 ID 或 sample")
+    return [by_id[key] for key in selected]
+
+
+def compare(client, observer, cases, args, secrets) -> int:
+    from backend.app.core.privacy import redact_pii
+    from backend.app.services.graph import review_prompt
+
+    rows = []
+    for iteration in range(args.repeat):
+        for case in cases:
+            text = redact_pii(case["input_text"])
+            order = ("baseline", args.compare)
+            if iteration % 2:
+                order = order[::-1]
+            for variant in order:
+                observer.variant = variant
+                measurements = observer.current = Measurements()
+                started = perf_counter()
+                try:
+                    response = client.post(ENDPOINT, headers={"X-Interaction-Version": "4"},
+                                           json={"contract_text": text, "top_k": args.top_k})
+                    elapsed = round((perf_counter() - started) * 1000, 3)
+                    data = response.json()
+                finally:
+                    observer.current = None
+                trace = data.get("trace", [])
+                row = {
+                    "case": case["case_id"], "iteration": iteration + 1, "variant": variant,
+                    "prompt_sha256": hashlib.sha256(review_prompt(variant).encode()).hexdigest(),
+                    "characters": len(text), "top_k": args.top_k, "api_ms": elapsed,
+                    "http_status": response.status_code, "success": data.get("status") == "success",
+                    "retries": data.get("retry_count"), "local_ms": measurements.timings,
+                    "nodes": [(e["node"], e["duration_ms"]) for e in trace],
+                    "candidate_ids": [e["evidence_ids"] for e in trace if e["node"] == "retrieval"],
+                    "calls": measurements.calls,
+                }
+                if row["success"]:
+                    findings = data["results"]
+                    row["levels"] = dict(Counter(item["risk_level"] for item in findings))
+                    row["risk_count"] = sum(item["risk_level"] != "NONE" for item in findings)
+                    row["citations"] = sorted({law for item in findings for law in item["evidence_ids"]})
+                print(json.dumps(scrub(row, secrets), ensure_ascii=False), flush=True)
+                if args.review_results and row["success"]:
+                    print(json.dumps(scrub({"case": case["case_id"], "variant": variant,
+                                            "results": data["results"]}, secrets), ensure_ascii=False))
+                rows.append(row)
+                if (not row["success"] or not measurements.of_kind("chat") or not measurements.of_kind("embedding")
+                        or measurements.log_secret or measurements.log_pii
+                        or any(call["request_pii"] is not False or call.get("finish_reason") == "length"
+                               for call in measurements.calls)):
+                    return 1
+    for variant in ("baseline", args.compare):
+        times = [row["api_ms"] for row in rows if row["variant"] == variant]
+        print(json.dumps({"variant": variant, "count": len(times), "median_api_ms": statistics.median(times)}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--top-k", type=int, choices=range(1, 9), default=4,
                         help="每例使用相同检索配置，默认4；修改值将记录在报告中")
+    parser.add_argument("--compare", choices=("compact", "deduplicate", "structured", "laws_first"),
+                        help="与原版交错对照，使用真实 API，输出至控制台")
+    parser.add_argument("--cases", nargs="+", help="对照用例 ID 或 sample，默认仅内置示例")
+    parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
+    parser.add_argument("--review-results", action="store_true", help="额外输出合成用例的脱敏审查结果")
+    parser.add_argument("--dry-run", action="store_true", help="只检查用例和调用计划")
     args = parser.parse_args(argv)
+    if not args.compare and (args.cases or args.repeat != 1 or args.review_results):
+        parser.error("对照选项需配合 --compare")
     os.chdir(PROJECT_ROOT)  # Existing CHROMA_PATH may be relative to the repo.
     sys.path.insert(0, str(PROJECT_ROOT))
     try:
@@ -732,6 +911,15 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f"固定数据集校验失败（{type(error).__name__}），未发送请求。", file=sys.stderr)
         return 2
+    if args.compare:
+        try:
+            cases = comparison_cases(cases, args.cases or ["sample"])
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+    if args.dry_run:
+        print(json.dumps({"cases": {c["case_id"]: len(c["input_text"]) for c in cases},
+                          "variant": args.compare, "requests": len(cases) * args.repeat * (2 if args.compare else 1)}))
+        return 0
     outcomes = [Outcome(case) for case in cases]
     metadata = {"started_at_Asia_Shanghai": datetime.now(SHANGHAI).isoformat(timespec="seconds"),
                 "python": platform.python_version(), "platform": platform.system(),
@@ -748,23 +936,49 @@ def main(argv: list[str] | None = None) -> int:
         from backend.app.core.config import get_settings, has_real_key
         from backend.app.main import app
         from backend.app.schemas.review import ReviewDetailedResponse
-        from backend.app.services.graph import _SYSTEM_PROMPT
+        from backend.app.services.graph import review_prompt
+        from backend.app.api.review import get_review_service
+        from backend.app.services.review import ContractReviewService, REVIEW_READ_TIMEOUT_SECONDS, REVIEW_DEADLINE_SECONDS
 
         settings = get_settings()
+        if args.compare:
+            from urllib.parse import urlsplit
+            if (settings.chat_model != "deepseek-flash"
+                    or urlsplit(settings.chat_base_url).hostname != "api.deepseek.com"
+                    or not has_real_key(settings.chat_api_key)
+                    or not has_real_key(settings.embedding_api_key)):
+                print("对照需要官方 deepseek-flash 和已配置的聊天、向量服务。", file=sys.stderr)
+                return 2
         secrets = tuple(key for key in (settings.chat_api_key, settings.embedding_api_key) if key)
         metadata.update({"chat_model": settings.chat_model, "embedding_model": settings.embedding_model,
-                         "review_prompt_sha256": hashlib.sha256(_SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+                         "review_prompt_sha256": hashlib.sha256(review_prompt("baseline").encode("utf-8")).hexdigest(),
                          "chat_key_present": has_real_key(settings.chat_api_key),
                          "embedding_mode": "cloud" if has_real_key(settings.embedding_api_key) else "mock",
-                         "chat_network_timeout_seconds": settings.chat_timeout_seconds})
-        print("开始20例API评估；将使用当前.env及知识库，可能产生真实云调用。", flush=True)
-        with HttpObserver(httpx, secrets) as observer, TestClient(app, raise_server_exceptions=False) as client:
+                         "chat_read_timeout_seconds": REVIEW_READ_TIMEOUT_SECONDS,
+                         "review_deadline_seconds": REVIEW_DEADLINE_SECONDS})
+        from backend.app.core.privacy import redact_pii
+        print("开始API评估，将使用当前配置及知识库，可能产生真实云调用。", flush=True)
+        with ExitStack() as stack:
+            observer = stack.enter_context(HttpObserver(httpx, secrets))
+            client = stack.enter_context(TestClient(app, raise_server_exceptions=False))
+            stack.enter_context(patch.dict(app.dependency_overrides))
+            observer.variant = "baseline"
+
+            def measured_service():
+                return ContractReviewService(settings=settings, defer_chat_init=True,
+                                             review_variant=observer.variant, timings=observer.current.timings)
+
+            app.dependency_overrides[get_review_service] = measured_service
+            if args.compare:
+                observer.stop_on_length = True
+                return compare(client, observer, cases, args, secrets)
             for index, outcome in enumerate(outcomes, 1):
                 observer.current = outcome.measurements
                 started = perf_counter()
                 outcome.executed = True
                 try:
-                    response = client.post(ENDPOINT, json={"contract_text": outcome.case["input_text"], "top_k": args.top_k})
+                    response = client.post(ENDPOINT, headers={"X-Interaction-Version": "4"},
+                                           json={"contract_text": redact_pii(outcome.case["input_text"]), "top_k": args.top_k})
                     outcome.duration_ms = round((perf_counter() - started) * 1000, 3)
                     outcome.http_status = response.status_code
                     try:
@@ -793,15 +1007,25 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as error:
         metadata["termination"] = f"运行环境或客户端初始化失败（{type(error).__name__}）"
     finally:
-        for outcome in outcomes:
-            if not outcome.executed:
-                outcome.failures.append("未执行：" + metadata.get("termination", "运行提前结束"))
-        metadata["finished_at_Asia_Shanghai"] = datetime.now(SHANGHAI).isoformat(timespec="seconds")
-        metadata["run_elapsed_seconds"] = round(perf_counter() - run_started, 3)
-        write_report(outcomes, metadata, secrets)
+        if args.compare:
+            if "termination" in metadata:
+                print(metadata["termination"], file=sys.stderr)
+        else:
+            finish_report(outcomes, metadata, secrets, run_started)
+    if args.compare:
+        return 130 if interrupted else 1
     passed = sum(outcome.passed for outcome in outcomes)
     print(f"API自动检查：{passed}/20 ({passed / 20:.1%})；报告：{REPORT_FILE}", flush=True)
     return 130 if interrupted else 0 if passed == 20 else 1
+
+
+def finish_report(outcomes, metadata, secrets, run_started):
+    for outcome in outcomes:
+        if not outcome.executed:
+            outcome.failures.append("未执行：" + metadata.get("termination", "运行提前结束"))
+    metadata["finished_at_Asia_Shanghai"] = datetime.now(SHANGHAI).isoformat(timespec="seconds")
+    metadata["run_elapsed_seconds"] = round(perf_counter() - run_started, 3)
+    write_report(outcomes, metadata, secrets)
 
 
 if __name__ == "__main__":

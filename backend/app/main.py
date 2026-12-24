@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.app.api.knowledge import router as knowledge_router
-from backend.app.api.review import router as review_router
+from backend.app.api.review import router as review_router, shutdown_review_streams
 from backend.app.api.negotiation import router as negotiation_router
 from backend.app.api.contracts import router as contracts_router
 from backend.app.api.quote_analysis import router as quote_analysis_router
@@ -27,7 +27,10 @@ def require_single_process():
 @asynccontextmanager
 async def lifespan(app):
     require_single_process()
-    yield
+    try:
+        yield
+    finally:
+        await shutdown_review_streams()
 
 
 app = FastAPI(title="ZhiZu-Agent API", version="0.1.0", lifespan=lifespan)
@@ -99,4 +102,7 @@ def startup_status(settings: Annotated[Settings, Depends(get_settings)]):
 
 @app.get("/", response_class=FileResponse, include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(PROJECT_ROOT / "frontend-web" / "index.html")
+    return FileResponse(
+        PROJECT_ROOT / "frontend-web" / "index.html",
+        headers={"Cache-Control": "no-store"},
+    )

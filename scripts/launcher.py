@@ -10,7 +10,11 @@ import sys
 import time
 import uuid
 import webbrowser
+from pathlib import Path
 
+if sys.flags.isolated:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from windows_runtime import portable, command, validate, check_native
 from launcher_files import ROOT, RUNTIME, InUse, atomic_write, file_lock, read_record
 
 PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
@@ -30,7 +34,7 @@ for line in Path('requirements.txt').read_text(encoding='utf-8').splitlines():
 
 
 def run_python(*args):
-    subprocess.run([str(PYTHON), "-X", "utf8", *args], cwd=ROOT, check=True)
+    subprocess.run(command(PYTHON, *args), cwd=ROOT, check=True)
 
 
 def prepare_environment():
@@ -91,12 +95,17 @@ def initialize_config():
 
 
 def main():
+    global PYTHON
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["start", "configure"])
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     child = None
     try:
+        bundled = portable(ROOT)
+        if bundled:
+            validate(ROOT)
+            PYTHON = Path(sys.executable)
         with file_lock(RUNTIME / "startup.lock"):
             if args.action == "start":
                 record = read_record()
@@ -104,7 +113,10 @@ def main():
                     print("此目录的工作台已运行。")
                     show_page(record, not args.no_browser)
                     return 0
-            prepare_environment()
+            if not bundled:
+                prepare_environment()
+            elif args.action == "start":
+                check_native()
             initialize_config()
             if args.action == "configure":
                 run_python("scripts/configure_models.py")
@@ -116,7 +128,7 @@ def main():
             instance_id = uuid.uuid4().hex
             env = dict(os.environ, ZHIZU_INSTANCE_ID=instance_id,
                        WEB_CONCURRENCY="1", UVICORN_WORKERS="1")
-            child = subprocess.Popen([str(PYTHON), "-X", "utf8", "scripts/start.py", "--managed"],
+            child = subprocess.Popen(command(PYTHON, "scripts/start.py", "--managed"),
                                      cwd=ROOT, env=env)
             print("正在启动本地服务…", flush=True)
             deadline = time.monotonic() + 90

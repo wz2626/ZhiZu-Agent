@@ -84,6 +84,28 @@ class FakeStore:
         return self.evidence
 
 
+@pytest.mark.parametrize("variant", ["baseline", "compact", "deduplicate", "structured", "laws_first"])
+def test_review_variants_keep_rules_and_critic(variant):
+    timings = {}
+    store = FakeStore()
+    store.evidence.append(LawVectorStoreService._evidence(load_authoritative_laws()[0], 0.5))
+    llm = FakeLLM(json.dumps([finding(evidence_ids=[])]), json.dumps([finding()]))
+    service = ContractReviewService(llm=llm, vector_store=store, review_variant=variant, timings=timings)
+    result = service.analyze_contract_detailed(CONTRACT)
+    assert result.status == "success" and result.retry_count == 1
+    assert result.results[0].model_dump() == finding()
+    system, human = llm.calls[0]
+    assert llm.calls[1][:2] == llm.calls[0]
+    assert system.content == graph_module.review_prompt(variant)
+    assert all(line in system.content for line in graph_module._SYSTEM_PROMPT.splitlines())
+    payload = json.loads(human.content)
+    assert payload["合同文本"] == CONTRACT
+    ids = [law["law_id"] for law in payload["法律依据"]]
+    assert ids == (["LAW-703", "LAW-716"] if variant == "laws_first" else ["LAW-716", "LAW-703"])
+    assert list(payload)[0] == ("法律依据" if variant == "laws_first" else "合同文本")
+    assert all(len(timings[key]) == 2 for key in ("prompt_ms", "invoke_ms"))
+
+
 def service_for(*responses, store=None):
     return ContractReviewService(llm=FakeLLM(*responses), vector_store=store or FakeStore())
 

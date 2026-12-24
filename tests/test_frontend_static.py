@@ -19,6 +19,13 @@ class ScriptSources(HTMLParser):
             self.sources.extend(value for name, value in attrs if name == "src")
 
 
+def test_home_disables_caching():
+    with TestClient(app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_home_uses_only_local_pinned_scripts():
     with TestClient(app) as client:
         response = client.get("/")

@@ -31,19 +31,22 @@ V6_FILES = {
 }
 
 
-def verify_index(path):
+def verify_index(path, embeddings=None):
     laws = {law.law_id: law for law in load_authoritative_laws()}
-    with LawVectorStoreService(path, embeddings=get_embeddings("cloud"), create_if_missing=False) as store:
+    with LawVectorStoreService(path, embeddings=embeddings or get_embeddings("cloud"), create_if_missing=False) as store:
         if not store.get_status().is_ready or len(store.client.list_collections()) != 1:
             raise ValueError("unexpected index identity, IDs or collections")
         rows = store.collection.get(include=["documents", "metadatas", "embeddings"])
+        if set(rows["ids"]) != set(laws):
+            raise ValueError("unexpected law IDs")
         for law_id, doc, meta, vector in zip(rows["ids"], rows["documents"], rows["metadatas"],
                                              rows["embeddings"], strict=True):
             law = laws[law_id]
             if doc != law.content or meta != store._metadata(law):
                 raise ValueError(f"source mismatch: {law_id}")
-            if len(vector) != 1024 or not 0 < math.hypot(*vector) < math.inf:
+            if len(vector) != store.embedding_dimension or not 0 < math.hypot(*vector) < math.inf:
                 raise ValueError(f"invalid vector: {law_id}")
+        return {key: list(map(float, vector)) for key, vector in zip(rows["ids"], rows["embeddings"], strict=True)}
 
 
 def build():

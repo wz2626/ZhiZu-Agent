@@ -110,7 +110,13 @@ flowchart TD
 | `evidence_ids` | 本次过滤后提供给图的权威法条 ID，准备失败时为空 |
 | `feedback` | 受控反馈字符串列表；成功阶段通常为空，不含模型推理或任意输出 |
 
-Trace 必须来自执行路径。服务级局部收集器保留图异常前已完成的事件，不挂到全局变量、会话或共享客户端上。成功重写后顶层 `errors=[]`，先前失败反馈留在对应 Critic 事件中。编排异常追加一项 `graph/failed`，不补造未执行的 Critic 或终止节点。前端回放与动画属于后续任务，本接口返回完整 JSON，不声明实时流式输出。
+Trace 必须来自执行路径。服务级局部收集器保留图异常前已完成的事件，不挂到全局变量、会话或共享客户端上。成功重写后顶层 `errors=[]`，先前失败反馈留在对应 Critic 事件中。编排异常追加一项 `graph/failed`，不补造未执行的 Critic 或终止节点。前端回放与动画属于后续任务。
+
+同一详细接口默认返回完整 JSON；仅当 `Accept` 明确允许 `text/event-stream` 且其质量权重高于 JSON 时，可返回真实 SSE 阶段流。`text/event-stream;q=0`、通配符或缺省 Accept 不启用 SSE，响应带 `Vary: Accept`。SSE 过程事件为 `input_checked/configuration_completed/retrieval_completed/generation_started/reasoning_started/content_started/critic_started/retry_started`，它们不属于正式 Trace，不补造未执行阶段。每次生成以真实调用开始、首个推理 delta、首个最终内容 delta及 Critic 入口为依据；重写提示在下一轮 drafting 入口发送，不含失败草稿或反馈正文。候选法条展示字段按召回顺序从固定权威数据重新回填，不进入最终 `evidence_by_id`。
+
+SSE 只发送一个终态：`done` 为通过完整 Critic、响应预检和上下文创建后的原详细成功响应；`needs_review` 为原详细业务失败响应；`error` 为受控执行失败。HTTP 200 SSE 开始后发生的执行器繁忙、期限届满或序列化失败以 `error/SERVICE_BUSY`、`error/OPERATION_EXPIRED` 或 `error/INTERNAL_ERROR` 表达；原 JSON 路径的 HTTP 503 语义不变。前置输入、版本和隐私校验仍在启动 SSE 前完成。当前 LangChain/OpenAI 适配层以 `stop` 的 `finish_reason` 作为可观测正常完成标记，首次出现其他结束原因、重复或矛盾结束标记、缺少完成标记以及 `stop` 后收到非 usage-only 内容均不得发布成功结果。SDK 迭代耗尽本身不作为完成依据；该层无法区分收到 `stop` 后正常收到 `[DONE]` 与收到 `stop` 后提前 EOF，不声称已经验证 `[DONE]` 到达。流式上游响应使用独立 4MiB 字节预算，同步聊天仍为256KiB，最终模型正文仍受32000字符限制。
+
+SSE 传输保活不是业务进度。断连仅表示结果未知，不取消已接受工作；过程 sink 在断连后停用，后台任务、deadline、客户端及执行器槽位仍按实际工作结束清理。事件循环关闭或进度发送失败不得改变正式审查结果。默认同步调用及只有 `invoke()` 的测试替身保持原签名和行为。
 
 ## 验证与部署
 

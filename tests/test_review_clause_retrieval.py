@@ -48,6 +48,14 @@ def store_double():
     return store, batches, searches
 
 
+def test_chroma_query_timing_is_request_local():
+    store, _, searches = store_double()
+    timings = {}
+    store.search_review_evidence(CONTRACT, timings=timings)
+    assert len(searches) == len(timings["chroma_query_ms"]) == 1
+    assert timings["chroma_query_ms"][0] >= 0
+
+
 def test_batch_recall_preserves_repair_laws_missing_from_whole_contract_top_four():
     store, batches, searches = store_double()
     result = store.search_review_evidence(CONTRACT)

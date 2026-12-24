@@ -388,6 +388,13 @@
   /* Task feedback: visual layers never resize or transform the contract anchors. */
     .analysis-wait{padding:16px;border:1px solid var(--line-soft);border-radius:var(--radius-control);background:var(--surface-1);margin:12px 0}
     .analysis-wait .risk-skeleton{max-width:100%;margin-top:14px}
+    .review-live-steps{list-style:none;display:grid;gap:8px;margin:14px 0;padding:0;font-size:12px}
+    .review-live-steps li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line-soft)}
+    .review-live-steps small{color:var(--muted);text-align:right}
+    .review-live-steps [data-state="done"]{color:var(--accent)}
+    .review-live-steps [data-state="active"]{color:var(--warm)}
+    .review-candidates{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px}
+    .review-candidates>summary{cursor:pointer;font-size:12px;font-weight:600}
     .wait-beacon{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warm);margin-right:8px;animation:wait-pulse 2.4s ease-in-out infinite}
     .dossier-body::after{content:none;pointer-events:none}
     @keyframes wait-pulse{50%{opacity:.35}}
@@ -799,7 +806,7 @@
             <p id="input-hint" class="contract-privacy"><span>号码自动在本机遮蔽；姓名、详细地址不会自动识别，请自行检查。</span><span>点击分析后，当前脱敏正文才会提交云端模型。</span></p>
             <div class="contract-actions"><p v-if="privacyNotice" role="status" class="contract-status"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 4.5v.2"/></svg><span>{{ privacyNotice }}</span></p><button id="analyze-contract" class="btn btn-primary" @click="submitAnalysis" :disabled="!privacyReady || !validText(rawText) || importBlocksAnalysis || contractComposing || contractRevealing || (phase==='reviewing' && rawText===pendingReviewText)">{{ oldVersion ? '分析修改后的合同' : '开始分析' }}</button></div>
           </div>
-          <p v-if="!privacyReady" class="notice notice-warn" role="status">{{negotiationApi.checking?'正在加载隐私规则，暂不上传内容。':'隐私规则未就绪或已更新，请重新检查服务或刷新页面。'}}<button class="text-btn" @click="checkNegotiationApi" :disabled="negotiationApi.checking">重新检查服务</button></p><p v-if="inputError" role="alert" class="notice notice-error">{{ inputError }}</p><p v-if="reviewError" role="alert" class="notice notice-error">{{ reviewError }}</p><div v-if="phase==='reviewing'" class="analysis-wait"><p role="status"><span class="wait-beacon" aria-hidden="true"></span>正在分析合同 · 已用时 {{ reviewElapsed }} 秒</p><p class="practice-note">等待完整结果，合同保留在原处。</p><div class="risk-skeleton" aria-hidden="true"><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span></div></div>
+          <p v-if="!privacyReady" class="notice notice-warn" role="status">{{negotiationApi.checking?'正在加载隐私规则，暂不上传内容。':'隐私规则未就绪或已更新，请重新检查服务或刷新页面。'}}<button class="text-btn" @click="checkNegotiationApi" :disabled="negotiationApi.checking">重新检查服务</button></p><p v-if="inputError" role="alert" class="notice notice-error">{{ inputError }}</p><p v-if="reviewError" role="alert" class="notice notice-error">{{ reviewError }}</p><div v-if="phase==='reviewing'" class="analysis-wait"><p role="status"><span class="wait-beacon" aria-hidden="true"></span>{{ reviewStageText }} · 已用时 {{ reviewElapsed }} 秒</p><ol class="review-live-steps" aria-label="真实审查阶段"><li :data-state="reviewStepState('input')"><span>合同与隐私检查</span><small>{{ currentReviewProgress.inputChecked?'已完成':'进行中' }}</small></li><li :data-state="reviewStepState('configuration')"><span>模型服务配置</span><small>{{ currentReviewProgress.configurationCompleted?'已完成':currentReviewProgress.inputChecked?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('retrieval')"><span>法条检索</span><small>{{ currentReviewProgress.retrievalCompleted?'已召回 '+currentReviewProgress.candidateIds.length+' 条':currentReviewProgress.configurationCompleted?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('model')"><span>AI 审查与质量校验</span><small>{{ reviewModelText }}</small></li><li :data-state="reviewStepState('final')"><span>完整审查结果</span><small>{{ currentReviewProgress.terminal==='done'?'已完成':'等待完整校验' }}</small></li></ol><p class="practice-note">阶段来自后端真实事件；完整 Critic 通过前不展示风险结论。</p><div class="risk-skeleton" aria-hidden="true"><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span></div><details v-if="currentReviewProgress.candidateIds.length" class="review-candidates"><summary>本次召回 {{ currentReviewProgress.candidateIds.length }} 条候选法条 · 点击展开或收起</summary><p class="practice-note">候选依据仅供查阅，不代表最终引用或法律结论。</p><law-evidence :ids="currentReviewProgress.candidateIds" :evidence="currentReviewProgress.candidateEvidence"></law-evidence></details></div>
           <div v-show="!editing" :inert="editing"><p class="practice-note">{{ results.length ? '本次分析使用的合同 · '+totalRisks+' 项待关注风险' : phase==='reviewing' ? '正在分析这份合同，风险结果尚未就绪。' : '合同原文 · 尚未选择分析结果' }}</p><div v-if="selectedClause" id="location-notice" class="ui-num"><span v-if="clauseMatches.length">原句位置 {{ activeMatch+1 }} / {{ clauseMatches.length }}</span><span v-else>未找到对应原句，请人工核对。</span><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(-1)">上一处</button><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(1)">下一处</button></div><div id="submitted-document" class="manuscript" aria-label="本次分析使用的合同"><p v-for="(row,index) in documentParts" :key="row.start" class="document-paragraph whitespace-pre-wrap [overflow-wrap:anywhere] text-base leading-[1.85]" :data-start="row.start"><template v-for="part in row.parts" :key="part.start"><mark v-if="part.clauses.length" :id="'source-'+part.start" :data-start="part.start" :data-end="part.end" :data-clauses="part.clauses.join(' ')" :class="{current:part.current,'source-arrived':part.current && sourceArrived,'source-high':part.clauses.some(id=>results.find(item=>item.clause_id===id)?.risk_level==='HIGH'),'source-neutral':part.clauses.every(id=>results.find(item=>item.clause_id===id)?.risk_level==='NONE')}" role="button" tabindex="0" @click="selectSource(part)" @keydown.enter.prevent="selectSource(part)" @keydown.space.prevent="selectSource(part)">{{ part.text }}</mark><span v-else>{{ part.text }}</span></template></p></div></div>
         </div><p class="scope-note">依据范围：《民法典》租赁合同第 703–734 条。范围外问题需补充依据。</p>
       </section>
@@ -1120,6 +1127,10 @@
           const previousCommitted=computed({get:()=>activePractice.value.previous,set:v=>activePractice.value.previous=v});
           const turnEffect=computed({get:()=>activePractice.value.effect,set:v=>activePractice.value.effect=v});
           const successfulReviews=computed(()=>[...reviewVersions.values()].filter(v=>v.status==='success'));
+          const currentReviewProgress=computed(()=>reviewVersions.get(lastReviewAttemptId.value)?.progress||{stage:'idle',attempt:0,inputChecked:false,configurationCompleted:false,retrievalCompleted:false,candidateIds:[],candidateEvidence:{},terminal:null});
+          const reviewStageText=computed(()=>({submitting:'正在提交合同',input_checked:'合同与隐私检查已完成',configuration_completed:'模型服务配置已就绪',retrieval_completed:'候选法条检索已完成',generation_started:'正在请求模型',reasoning_started:'AI 正在深度推理',content_started:'AI 正在整理审查结果',critic_started:'Critic 正在进行质量校验',retry_started:'正在复核修正',done:'审查已完成',needs_review:'本次审查需要复核',error:'本次分析未完成'}[currentReviewProgress.value.stage]||'正在分析合同'));
+          const reviewModelText=computed(()=>{const p=currentReviewProgress.value;if(p.terminal==='done')return '已完成';if(p.stage==='retry_started')return '复核修正 · 第 '+p.attempt+' 次生成';if(p.stage==='critic_started')return 'Critic 校验中 · 第 '+p.attempt+' 次';if(p.stage==='content_started')return '整理结果 · 第 '+p.attempt+' 次';if(p.stage==='reasoning_started')return '深度推理 · 第 '+p.attempt+' 次';if(p.stage==='generation_started')return '等待模型响应 · 第 '+p.attempt+' 次';return '等待' });
+          function reviewStepState(step){const p=currentReviewProgress.value;if(step==='input')return p.inputChecked?'done':'active';if(step==='configuration')return p.configurationCompleted?'done':p.inputChecked?'active':'wait';if(step==='retrieval')return p.retrievalCompleted?'done':p.configurationCompleted?'active':'wait';if(step==='model')return p.terminal==='done'?'done':['generation_started','reasoning_started','content_started','critic_started','retry_started'].includes(p.stage)?'active':'wait';if(step==='final')return p.terminal==='done'?'done':'wait';return 'wait';}
           const readyReview=computed(()=>{const v=reviewVersions.get(lastReviewAttemptId.value);return v?.status==='success'&&v.id!==reviewVersionId.value?v:null;});
           // Pane visibility and repeated navigation clicks are presentation changes.
           // Only a changed work owner/task or an explicit version choice prevents activation.
@@ -2215,6 +2226,85 @@ ______年____月____日　　　　______年____月____日`;
               target?.scrollIntoView({behavior:scrollBehavior(),block:'nearest',inline:'nearest'});
             });
           }
+          function readReviewCandidates(data) {
+            if(!isRecord(data)||!Number.isInteger(data.count)||data.count<1||data.count>32||!Array.isArray(data.candidates)||data.candidates.length!==data.count)throw new Error('invalid-candidates');
+            const ids=[],evidence={};
+            for(const law of data.candidates){
+              if(!isRecord(law)||!/^LAW-(70[3-9]|71\d|72\d|73[0-4])$/.test(law.evidence_id)||ids.includes(law.evidence_id))throw new Error('invalid-candidates');
+              if(!['article_no','law_name','content','source_url','verified_date'].every(key=>typeof law[key]==='string')||!law.content.trim()||law.content.length>10000||law.source_url!=='https://www.court.gov.cn/zixun/xiangqing/233181.html'||!/^\d{4}-\d{2}-\d{2}$/.test(law.verified_date))throw new Error('invalid-candidates');
+              ids.push(law.evidence_id);evidence[law.evidence_id]={article_no:redact(law.article_no).text,law_name:redact(law.law_name).text,content:redact(law.content).text,source_url:law.source_url,verified_date:law.verified_date};
+            }
+            return {ids,evidence};
+          }
+          function applyReviewStreamEvent(record,event,data) {
+            const p=record.progress;
+            if(event==='input_checked'){p.inputChecked=true;p.stage=event;return;}
+            if(event==='configuration_completed'){p.configurationCompleted=true;p.stage=event;return;}
+            if(event==='retrieval_completed'){
+              const candidates=readReviewCandidates(data);p.candidateIds=candidates.ids;p.candidateEvidence=candidates.evidence;p.retrievalCompleted=true;p.stage=event;return;
+            }
+            if(event==='generation_started'||event==='retry_started'){
+              if(!Number.isInteger(data.attempt)||data.attempt<1||data.attempt>3||event==='retry_started'&&data.attempt<2)throw new Error('invalid-attempt');
+              p.attempt=data.attempt;p.stage=event;return;
+            }
+            if(['reasoning_started','content_started','critic_started'].includes(event)){
+              if(!Number.isInteger(data.attempt)||data.attempt!==p.attempt)throw new Error('invalid-attempt');
+              p.stage=event;return;
+            }
+            throw new Error('unknown-review-event');
+          }
+          async function readReviewSse(response,record) {
+            if(!response.body||typeof response.body.getReader!=='function')throw new Error('stream-unavailable');
+            const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+            let buffer='',expectedId=1,failed=false;
+            function processFrame(frame) {
+              if(!frame.trim())return null;
+              let id=null,event='',dataLines=[];
+              for(const line of frame.split(/\r?\n/)){
+                if(line.startsWith(':'))continue;
+                if(line.startsWith('id:'))id=line.slice(3).trim();
+                else if(line.startsWith('event:'))event=line.slice(6).trim();
+                else if(line.startsWith('data:'))dataLines.push(line.slice(5).trimStart());
+              }
+              if(!id&&!event&&!dataLines.length)return null;
+              if(!/^\d+$/.test(id||'')||Number(id)!==expectedId++)throw new Error('invalid-event-id');
+              if(!event)throw new Error('missing-event');
+              let data;try{data=JSON.parse(dataLines.join('\n'));}catch{throw new Error('invalid-event-json');}
+              if(!isRecord(data))throw new Error('invalid-event-data');
+              if(event==='error'){
+                record.progress.stage='error';record.progress.terminal='error';
+                const message=serviceErrorHint(data.code)||redact(typeof data.message==='string'?data.message:'本次分析未完成，请保留输入后重试。').text;
+                throw Object.assign(new Error('review-stream-error'),{publicMessage:message});
+              }
+              if(event==='done'||event==='needs_review'){
+                const review=data.review;
+                if(!isRecord(review)||event==='done'&&review.status!=='success'||event==='needs_review'&&review.status!=='needs_review')throw new Error('invalid-terminal');
+                record.progress.terminal=event;record.progress.stage=event;return review;
+              }
+              applyReviewStreamEvent(record,event,data);return null;
+            }
+            try{
+              while(true){
+                const {value,done}=await reader.read();
+                if(done){buffer+=decoder.decode();}else if(value){buffer+=decoder.decode(value,{stream:true});}
+                if(buffer.length>512*1024)throw new Error('stream-buffer-limit');
+                let match,review=null;
+                while((match=buffer.match(/\r?\n\r?\n/))){
+                  const frame=buffer.slice(0,match.index);buffer=buffer.slice(match.index+match[0].length);
+                  review=processFrame(frame);if(review)return review;
+                }
+                if(done)break;
+              }
+            }catch(error){failed=true;try{await reader.cancel();}catch{}throw error;
+            }finally{reader.releaseLock();}
+            throw new Error(failed?'stream-failed':'stream-missing-terminal');
+          }
+          async function readReviewResponse(response,record) {
+            const type=(response.headers.get('content-type')||'').split(';',1)[0].trim().toLowerCase();
+            if(type==='application/json')return await response.json();
+            if(type==='text/event-stream')return await readReviewSse(response,record);
+            throw Object.assign(new Error('unexpected-response-type'),{publicMessage:'没有收到可确认的分析结果，请保留合同后重试。'});
+          }
           function validResponse(data) {
             if (!data || !['success', 'needs_review'].includes(data.status) || !Array.isArray(data.results)) return false;
             if (data.status === 'needs_review') return data.results.length === 0 && typeof data.reason === 'string' && data.reason.length > 0;
@@ -2239,19 +2329,20 @@ ______年____月____日　　　　______年____月____日`;
             if(phase.value==='reviewing'&&text===pendingReviewText.value)return;
             clearDecorations();
             const id=newId(),epoch=++reviewEpoch,revision=editRevision,displayIdentity=reviewDisplayIdentity();
-            const record=reactive({id,text,revision,status:'pending',results:[],error:''});reviewVersions.set(id,record);
+            const record=reactive({id,text,revision,status:'pending',results:[],error:'',progress:{stage:'submitting',attempt:0,inputChecked:false,configurationCompleted:false,retrievalCompleted:false,candidateIds:[],candidateEvidence:{},terminal:null}});reviewVersions.set(id,record);
             lastReviewAttemptId.value=id;pendingReviewText.value=text;phase.value='reviewing';reviewError.value='';inputError.value='';editing.value=false;
             if(!submittedText.value)submittedText.value=text;
             startWait('review',reviewElapsed);const controller=new AbortController();reviewController=controller;
             requestControllers.add(controller);const timer=setTimeout(()=>controller.abort(),420000);
             try{
-              const response=await fetch('/api/review/analyze-detailed',{method:'POST',headers:{'Content-Type':'application/json','X-Interaction-Version':'4'},cache:'no-store',credentials:'same-origin',signal:controller.signal,body:JSON.stringify({contract_text:text,top_k:4})});
+              const streamSupported=typeof ReadableStream!=='undefined'&&typeof TextDecoder!=='undefined';
+              const response=await fetch('/api/review/analyze-detailed',{method:'POST',headers:{'Content-Type':'application/json','X-Interaction-Version':'4','Accept':streamSupported?'text/event-stream':'application/json'},cache:'no-store',credentials:'same-origin',signal:controller.signal,body:JSON.stringify({contract_text:text,top_k:4})});
               if(response.status===428){const fields=previewFields((await response.json()).detail);if(!fields||fields.length!==1||fields[0].field!=='contract_text')throw new Error('preview');record.status='failed';if(editRevision===revision){rawText.value=fields[0].safe_text;editRevision++;}throw Object.assign(new Error(),{publicMessage:'服务端补充隐藏了号码，请核对合同编辑内容后重新分析。'});}
               if(!response.ok){
                 const data=await response.json().catch(()=>null);
                 throw Object.assign(new Error(),{publicMessage:serviceErrorHint(data?.detail?.code)||'本次分析未完成，请稍后重试；你的内容仍然保留。'});
               }
-              const data=await response.json();
+              const data=await readReviewResponse(response,record);
               if(!validResponse(data))throw Object.assign(new Error(),{publicMessage:'没有收到可用的分析结果，原有内容仍然保留。'});
               recordTrace(data,'合同审查',id);
               if(data.status!=='success')throw Object.assign(new Error(),{publicMessage:publicFailureMessage(data.reason,data.errors)});
@@ -2355,6 +2446,7 @@ ______年____月____日　　　　______年____月____日`;
             landlordState,advisorState,landlordPulse,advisorPulse,motionReady,lastSuccessfulEffect,
             sourceArrived,taskArrived,proposalArrived,riskCounts,activeRiskFilter,riskFilters,filteredResults,selectionOutsideFilter,toggleRiskFilter,finishProposalCue,
             results, evidenceById, reviewContextId, totalRisks, selectedClauseId, selectedClause, activeMatch, clauseMatches, documentParts,
+            currentReviewProgress, reviewStageText, reviewModelText, reviewStepState,
             reviewError, health, healthLabel, negotiation, workspaceMode, activePane, keyboardNavigation, setActivePane, showTrace, spatialLayout, focusMode, traceExpanded, requestWaiting, allMatches, selectSource, enterNegotiation, returnToDossier, exitFocus, closeTrace, resultArrived, submissionRecorded, sendShortcutLabel, riskLabels, scenarioGuidance,
             charCount, submitAnalysis, editContract, loadSample,
             selectClause, moveMatch, showLatestResult, showNegotiationError, checkHealth,

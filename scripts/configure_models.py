@@ -13,6 +13,9 @@ from pathlib import Path
 from dotenv import dotenv_values
 from dotenv.parser import parse_stream
 
+if sys.flags.isolated:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from windows_runtime import command
 from launcher_files import ROOT, RUNTIME, InUse, atomic_write, file_lock
 
 sys.path.insert(0, str(ROOT))
@@ -51,23 +54,24 @@ def save_key(path, key, value):
 def prepare_cloud():
     from backend.app.core.config import get_settings, kb_path
     from backend.app.services.embedding import get_embeddings
-    from backend.app.services.vector_store import LawVectorStoreService
+    from backend.app.services.vector_store import LawVectorStoreService, load_authoritative_laws
 
     settings = get_settings()
     if not settings.embedding_configured:
         print("请先配置向量 Key、服务地址和模型。")
         return
+    count = len(load_authoritative_laws())
     target = kb_path(settings.chroma_path)
     embeddings = get_embeddings("cloud")
     print("当前知识库路径", target)
     status = LawVectorStoreService.inspect_status(target, embeddings=embeddings)
     if status.is_ready:
-        print("32 条云法条索引已就绪，本次没有调用向量服务。")
+        print(f"{count} 条云法条索引已就绪，本次没有调用向量服务。")
         return
     if status.state != "missing":
         print("已有内容不兼容或无法读取。请检查 CHROMA_PATH 或为新库指定空目录。")
         return
-    if input("将联网处理 32 条公开法条，可能产生向量用量。输入 1 确认，回车取消：").strip() != "1":
+    if input(f"将联网处理 {count} 条公开法条，可能产生向量用量。输入 1 确认，回车取消：").strip() != "1":
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     # Serialize even two project copies explicitly pointing to the same target.
@@ -77,14 +81,14 @@ def prepare_cloud():
             return
         with tempfile.TemporaryDirectory(dir=target.parent, prefix=".zhizu-build-") as stage:
             built = Path(stage) / "laws"
-            subprocess.run([sys.executable, "scripts/init_kb.py", "--mode", "cloud",
-                            "--persist-dir", str(built)], cwd=ROOT, check=True)
+            subprocess.run(command(sys.executable, "scripts/init_kb.py", "--mode", "cloud",
+                                   "--persist-dir", built), cwd=ROOT, check=True)
             if not LawVectorStoreService.inspect_status(built, embeddings=embeddings).is_ready:
                 raise ValueError("新索引验证失败，未发布。")
             if target.exists():
                 target.rmdir()  # Succeeds only for a still-empty directory.
             built.rename(target)
-    print("32 条法条索引准备完成，请在工作台刷新状态。")
+    print(f"{count} 条法条索引准备完成，请在工作台刷新状态。")
 
 
 def configure(first_start=False):
@@ -120,7 +124,7 @@ def configure(first_start=False):
             return
         if action == "3":
             # Fresh interpreter loads updated file; do not pass imported dotenv values as overrides.
-            subprocess.run([sys.executable, "-X", "utf8", __file__, "--prepare-cloud"],
+            subprocess.run(command(sys.executable, __file__, "--prepare-cloud"),
                            cwd=ROOT, env=external, check=True)
         elif action in KEYS:
             title, key = KEYS[action]

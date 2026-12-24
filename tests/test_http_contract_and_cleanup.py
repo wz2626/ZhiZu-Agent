@@ -113,7 +113,7 @@ async def review(service):
 def test_slot_rejection_closes_unsubmitted_service_once(monkeypatch):
     async def scenario():
         executor = CloudExecutor(workers=1, queue=0)
-        monkeypatch.setattr(review_api, "cloud_executor", executor)
+        monkeypatch.setattr(review_api, "review_executor", executor)
         gate, entered = Event(), Event()
         def blocker():
             entered.set()
@@ -158,7 +158,7 @@ def test_queue_expiry_closes_submitted_service_once_without_executing(monkeypatc
         now, submitted = [0.0], []
         monkeypatch.setattr(model_gateway, "monotonic", lambda: now[0])
         executor = CloudExecutor(workers=1, queue=1, queue_timeout=1)
-        monkeypatch.setattr(review_api, "cloud_executor", executor)
+        monkeypatch.setattr(review_api, "review_executor", executor)
         original = executor._pool.submit
         def track(*args):
             future = original(*args)
@@ -194,7 +194,7 @@ def test_queue_expiry_closes_submitted_service_once_without_executing(monkeypatc
 def test_http_timeout_does_not_close_running_service(monkeypatch):
     async def scenario():
         executor = CloudExecutor(workers=1, queue=0, deadline=0.1)
-        monkeypatch.setattr(review_api, "cloud_executor", executor)
+        monkeypatch.setattr(review_api, "review_executor", executor)
         gate, probe = Event(), None
         try:
             probe = ReviewProbe(gate)
@@ -220,7 +220,7 @@ def test_http_timeout_while_queued_does_not_reclaim_task_ownership(monkeypatch):
         now = [0.0]
         monkeypatch.setattr(model_gateway, "monotonic", lambda: now[0])
         executor = CloudExecutor(workers=1, queue=1, deadline=0.1)
-        monkeypatch.setattr(review_api, "cloud_executor", executor)
+        monkeypatch.setattr(review_api, "review_executor", executor)
         gate, entered = Event(), Event()
         def blocker():
             entered.set()

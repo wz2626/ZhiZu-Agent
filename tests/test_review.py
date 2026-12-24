@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
@@ -303,7 +304,7 @@ def test_chat_client_uses_config_and_disables_hidden_retries(monkeypatch):
     assert calls == [{
         "base_url": "https://chat.example.invalid/v1", "model": "test-review-model",
         "api_key": "sk-synthetic-config-test", "temperature": 0.1,
-        "timeout": 20.0, "max_tokens": 4096, "max_retries": 0, "use_responses_api": False,
+        "timeout": httpx.Timeout(20.0, read=120.0), "max_tokens": 4096, "max_retries": 0, "use_responses_api": False,
         "http_client": service._http_client,
     }]
     service.close()
@@ -352,9 +353,11 @@ def test_chat_timeout_configuration_reaches_sdk_and_transport(monkeypatch):
     monkeypatch.setenv("CHAT_TIMEOUT_SECONDS", "60")
     service = ContractReviewService()
     try:
-        assert service.llm.request_timeout == 60
-        assert service.llm.root_client.timeout == 60
-        assert service._http_client.timeout.read == 60
+        expected = httpx.Timeout(60.0, read=120.0)
+        assert service.llm.request_timeout == expected
+        assert service.llm.root_client.timeout == expected
+        assert service._http_client.timeout == expected
+        assert service.review_variant == "baseline"
         assert service.llm.max_retries == 0
     finally:
         service.close()

@@ -17,6 +17,52 @@ from scripts.run_eval_20 import (
 )
 
 
+def test_usage_and_finish_reason_only_retain_safe_metadata():
+    from scripts.run_eval_20 import measured_usage, observe_response
+
+    call = {"kind": "chat"}
+    observe_response(call, {"choices": [{"finish_reason": "length", "message": {"reasoning_content": "private"}}],
+                            "usage": {"completion_tokens": 100, "completion_tokens_details": {"reasoning_tokens": 81},
+                                      "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 30}})
+    assert call["finish_reason"] == "length"
+    assert call["usage"]["answer"] == 19 and call["usage"]["cache_hit"] == 0
+    assert "private" not in str(call)
+    assert measured_usage({"usage": {"completion_tokens": 10}})["answer"] is None
+    assert measured_usage({"usage": {"completion_tokens": 10, "completion_tokens_details": {"reasoning_tokens": 11}}})["answer"] is None
+
+
+def test_compare_dry_run(capsys):
+    from scripts.run_eval_20 import main
+
+    assert main(["--compare", "compact", "--cases", "sample", "CASE_03_RISK", "--repeat", "2", "--dry-run"]) == 0
+    assert '"requests": 8' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("finish,expected", [("stop", 0), ("length", 1)])
+def test_comparison_alternates_order_and_stops_on_truncation(finish, expected, capsys):
+    from types import SimpleNamespace
+    from scripts.run_eval_20 import compare
+
+    observer = SimpleNamespace()
+    variants = []
+
+    def post(*args, **kwargs):
+        variants.append(observer.variant)
+        assert kwargs["headers"]["X-Interaction-Version"] == "4"
+        observer.current.calls.extend([
+            {"kind": "embedding", "request_pii": False},
+            {"kind": "chat", "request_pii": False, "finish_reason": finish},
+        ])
+        return SimpleNamespace(status_code=200, json=lambda: {"status": "success", "trace": [],
+            "results": [{"risk_level": "HIGH", "evidence_ids": ["LAW-716"]}]})
+
+    args = SimpleNamespace(compare="compact", repeat=2, top_k=4, review_results=False)
+    cases = [{"case_id": "example", "input_text": "合成租赁合同"}]
+    assert compare(SimpleNamespace(post=post), observer, cases, args, ()) == expected
+    assert variants == (["baseline"] if expected else ["baseline", "compact", "compact", "baseline"])
+    assert "合成租赁合同" not in capsys.readouterr().out
+
+
 _SOURCE = "合成住宅租赁条款，用于离线评分规则验证。"
 _VALID_IDS = {f"LAW-{number}" for number in range(703, 735)}
 _FLAGS = {

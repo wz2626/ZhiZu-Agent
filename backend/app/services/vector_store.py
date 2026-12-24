@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
+from time import perf_counter
 
 import chromadb
 from langchain_core.embeddings import Embeddings
@@ -343,7 +344,7 @@ class LawVectorStoreService:
                 evidence.append(self._evidence(authoritative[law_id], score))
         return evidence
 
-    def search_review_evidence(self, query: str, top_k: int = 4) -> list[EvidenceItem]:
+    def search_review_evidence(self, query: str, top_k: int = 4, *, timings=None) -> list[EvidenceItem]:
         """Batch clause recall; top_k applies to each view, union <= 32 laws.
 
         The public KB search and legacy review retain their single-query
@@ -380,9 +381,14 @@ class LawVectorStoreService:
                 valid_vectors.append(vector)
         if not valid_vectors:
             return []
-        result = self.collection.query(
-            query_embeddings=valid_vectors, n_results=min(top_k, count), include=["distances"],
-        )
+        started = perf_counter()
+        try:
+            result = self.collection.query(
+                query_embeddings=valid_vectors, n_results=min(top_k, count), include=["distances"],
+            )
+        finally:
+            if timings is not None:
+                timings.setdefault("chroma_query_ms", []).append(round((perf_counter() - started) * 1000, 3))
         if len(result["ids"]) != len(valid_vectors) or len(result["distances"]) != len(valid_vectors):
             raise ValueError("retrieval response count mismatch")
         authoritative = {article.law_id: article for article in load_authoritative_laws()}

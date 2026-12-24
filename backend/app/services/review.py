@@ -11,6 +11,7 @@ from time import perf_counter
 import httpx
 from langchain_core.messages import BaseMessage
 from langchain_openai import ChatOpenAI
+from backend.app.services.review_stream import ReviewChatOpenAI
 
 from backend.app.core.cloud_errors import EmbeddingRequestError, EmbeddingResponseError
 from backend.app.core.config import Settings, get_settings, has_real_key
@@ -23,7 +24,7 @@ from backend.app.services.review_context import ReviewContextStore, review_conte
 from backend.app.services.graph import review_graph
 from backend.app.services.operation_store import OperationBusy, OperationExpired
 from backend.app.services.model_gateway import check_deadline, remaining_timeout, CloudTransport
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import PRIVACY_POLICY_VERSION, redact_pii
 from backend.app.services.review_input_guard import classify_review_input
 from backend.app.services.review_trace import FAILURE_MESSAGES, MISSING_VECTOR_CONFIG, append_trace, public_feedback
 from backend.app.services.vector_store import (
@@ -31,6 +32,8 @@ from backend.app.services.vector_store import (
 )
 
 logger = logging.getLogger(__name__)
+REVIEW_READ_TIMEOUT_SECONDS = 120.0
+REVIEW_DEADLINE_SECONDS = 240.0
 
 
 class ReviewLLM(Protocol):
@@ -46,10 +49,14 @@ class ContractReviewService:
         *,
         defer_chat_init: bool = False,
         context_store: ReviewContextStore | None = None,
+        review_variant: str = "baseline",
+        timings: dict[str, list[float]] | None = None,
     ) -> None:
         self.settings = settings if settings is not None else get_settings()
         self.context_store = context_store if context_store is not None else review_context_store
         self.vector_store = vector_store
+        self.review_variant = review_variant
+        self.timings = timings
         self.llm = llm
         self.mock_mode = not has_real_key(self.settings.chat_api_key)
         self._chat_initialization_failed = False
@@ -59,19 +66,24 @@ class ContractReviewService:
         if not defer_chat_init:
             self._initialize_chat_if_needed()
 
-    def _initialize_chat_if_needed(self) -> None:
+    def _initialize_chat_if_needed(self, *, stream_model: bool = False) -> None:
         if not self.mock_mode and self.llm is None:
             try:
                 # LangChain caches its default transport. A request-scoped
                 # service must own its transport so close() cannot poison the
                 # next request or another service that is still using it.
-                self._http_client = httpx.Client(timeout=remaining_timeout(self.settings.chat_timeout_seconds), transport=CloudTransport())
-                self.llm = ChatOpenAI(
+                timeout = httpx.Timeout(
+                    remaining_timeout(self.settings.chat_timeout_seconds),
+                    read=remaining_timeout(REVIEW_READ_TIMEOUT_SECONDS),
+                )
+                self._http_client = httpx.Client(timeout=timeout, transport=CloudTransport())
+                chat_class = ReviewChatOpenAI if stream_model else ChatOpenAI
+                self.llm = chat_class(
                     base_url=self.settings.chat_base_url,
                     model=self.settings.chat_model,
                     api_key=self.settings.chat_api_key,
                     temperature=0.1,
-                    timeout=remaining_timeout(self.settings.chat_timeout_seconds),
+                    timeout=timeout,
                     max_tokens=4096,
                     max_retries=0,
                     use_responses_api=False,
@@ -159,9 +171,20 @@ class ContractReviewService:
             logger.warning("Review graph execution failed (%s)", type(error).__name__)
         return self._mock_response(safe_text)
 
-    def analyze_contract_detailed(self, text: str, top_k: int = 4) -> ReviewDetailedResponse:
+    def analyze_contract_detailed(
+        self, text: str, top_k: int = 4, *, progress=None, stream_model: bool = False,
+    ) -> ReviewDetailedResponse:
         request = ReviewRequest(contract_text=text, top_k=top_k)
         safe_text = redact_pii(request.contract_text)
+
+        def emit(event, data):
+            if progress is None:
+                return
+            try:
+                progress(event, data)
+            except Exception as error:
+                logger.warning("Review progress callback failed (%s)", type(error).__name__)
+
         trace: list[ReviewTraceEvent] = []
         started = perf_counter()
         guard_code = classify_review_input(safe_text)
@@ -169,9 +192,10 @@ class ContractReviewService:
             append_trace(trace, node="input_guard", attempt=0, status="needs_review",
                          started=started, feedback=[FAILURE_MESSAGES[guard_code]])
             return self._detailed_failure(guard_code, trace)
+        emit("input_checked", {"policy_version": PRIVACY_POLICY_VERSION})
 
         started = perf_counter()
-        self._initialize_chat_if_needed()
+        self._initialize_chat_if_needed(stream_model=stream_model)
         if self.mock_mode:
             code = (ReviewFailureCode.CHAT_INIT_FAILED if self._chat_initialization_failed
                     else ReviewFailureCode.CHAT_NOT_CONFIGURED)
@@ -183,6 +207,7 @@ class ContractReviewService:
                          started=started, feedback=[MISSING_VECTOR_CONFIG])
             return self._detailed_failure(ReviewFailureCode.KB_NOT_READY, trace, reason=MISSING_VECTOR_CONFIG)
         append_trace(trace, node="configuration", attempt=0, status="completed", started=started)
+        emit("configuration_completed", {})
 
         started = perf_counter()
         evidence: list[EvidenceItem] = []
@@ -204,7 +229,10 @@ class ContractReviewService:
                 # Existing injected stores keep their single-query protocol.
                 clause_search = getattr(self.vector_store, "search_review_evidence", None)
                 if callable(clause_search):
-                    evidence = self._filter_evidence(clause_search(safe_text, top_k=request.top_k), 32)
+                    options = {"top_k": request.top_k}
+                    if self.timings is not None and isinstance(self.vector_store, LawVectorStoreService):
+                        options["timings"] = self.timings
+                    evidence = self._filter_evidence(clause_search(safe_text, **options), 32)
                 else:
                     evidence = self._filter_evidence(
                         self.vector_store.search_evidence(safe_text, top_k=request.top_k), request.top_k,
@@ -235,6 +263,18 @@ class ContractReviewService:
         if retrieval_code:
             return self._detailed_failure(retrieval_code, trace, reason=retrieval_reason)
 
+        if stream_model:
+            authoritative = {law.law_id: law for law in load_authoritative_laws()}
+            candidates = [{
+                "evidence_id": law.law_id,
+                "article_no": law.article_no,
+                "law_name": law.law_name,
+                "content": law.content,
+                "source_url": str(law.source_url),
+                "verified_date": law.verified_date.isoformat(),
+            } for item in evidence if (law := authoritative[item.evidence_id])]
+            emit("retrieval_completed", {"count": len(candidates), "candidates": candidates})
+
         started = perf_counter()
         try:
             state = review_graph.invoke({
@@ -242,7 +282,9 @@ class ContractReviewService:
                 "current_draft": None, "errors": [], "retry_count": 0,
                 "final_results": [], "status": "drafting", "messages": [],
                 "retry_pending": False, "failure_code": None, "trace": list(trace),
-            }, context={"llm": self.llm, "trace": trace})
+            }, context={"llm": self.llm, "trace": trace, "variant": self.review_variant,
+                        "timings": self.timings, "progress": emit,
+                        "stream_model": stream_model})
             if state["status"] == "success":
                 results = state["final_results"]
                 cited = {law_id for item in results for law_id in item.evidence_ids}

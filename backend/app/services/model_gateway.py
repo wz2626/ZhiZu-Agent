@@ -8,13 +8,14 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import BoundedSemaphore
-from time import monotonic
+from time import monotonic, perf_counter
 
 from backend.app.core.privacy import redact_pii
 from backend.app.core.model_payload import decode_model_payload
 from backend.app.services.operation_store import OperationBusy, OperationExpired
 
 _deadline = ContextVar("cloud_deadline", default=None)
+_response_byte_budget = ContextVar("cloud_response_byte_budget", default=None)
 logger = logging.getLogger(__name__)
 
 
@@ -53,7 +54,16 @@ def execution_deadline(seconds):
         _deadline.reset(token)
 
 
-def invoke_model(llm, messages, *, max_chars=48000):
+@contextmanager
+def cloud_response_budget(max_bytes):
+    token = _response_byte_budget.set(max_bytes)
+    try:
+        yield
+    finally:
+        _response_byte_budget.reset(token)
+
+
+def validate_model_messages(messages, *, max_chars=48000):
     check_deadline()
     # Conservative character admission, not a claim of tokenizer equivalence.
     text = "".join(message.content for message in messages if isinstance(message.content, str))
@@ -71,7 +81,16 @@ def invoke_model(llm, messages, *, max_chars=48000):
             pending.extend(value)
         elif isinstance(value, str) and redact_pii(value) != value:
             raise ValueError("unsafe model text field")
-    result = llm.invoke(messages)
+
+
+def invoke_model(llm, messages, *, max_chars=48000, timings=None):
+    validate_model_messages(messages, max_chars=max_chars)
+    started = perf_counter()
+    try:
+        result = llm.invoke(messages)
+    finally:
+        if timings is not None:
+            timings.setdefault("invoke_ms", []).append(round((perf_counter() - started) * 1000, 3))
     check_deadline()
     return result
 
@@ -113,7 +132,10 @@ class CloudTransport(httpx.BaseTransport):
         if response.headers.get("content-encoding", "identity").lower() != "identity":
             response.close()
             raise ValueError("compressed cloud response is not supported")
-        response.stream = _BoundedStream(response.stream, self.max_bytes)
+        max_bytes = _response_byte_budget.get()
+        response.stream = _BoundedStream(
+            response.stream, self.max_bytes if max_bytes is None else max_bytes,
+        )
         return response
 
     def close(self):

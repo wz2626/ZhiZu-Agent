@@ -19,6 +19,7 @@ from backend.app.schemas.review import ReviewClauseResult, ReviewFailureCode, Re
 from backend.app.services.review_trace import FAILURE_MESSAGES, append_trace
 from backend.app.services.vector_store import mask_sensitive_text
 from backend.app.services.model_gateway import invoke_model, cloud_error_chain, check_deadline
+from backend.app.services.review_stream import invoke_model_stream
 
 logger = logging.getLogger(__name__)
 _RESULTS_ADAPTER = TypeAdapter(list[ReviewClauseResult])
@@ -66,6 +67,34 @@ NONE 仅表示提供依据下未发现风险，不代表合同在全部法律范
 既审查不利条款，也审查输入中已明确发生的履约行为与权利主张；
 说明法条给予哪一方何种权利、相关事实是否满足前提，避免只复述法条而漏掉本案后果。
 """
+
+
+def review_prompt(variant: str) -> str:
+    """Evaluation variants preserve the full review rules and six-field contract."""
+    if variant in ("baseline", "laws_first"):
+        return _SYSTEM_PROMPT
+    if variant == "compact":
+        return _SYSTEM_PROMPT + "输出紧凑 JSON，省去结构外的缩进、空行和多余空格，保留所有字符串原文。"
+    if variant == "deduplicate":
+        return _SYSTEM_PROMPT + (
+            "同一项内避免重复复述原文和法条。全合同通用的范围说明只需说明一次。"
+            "每项独立保留事实、适用条件、例外、后果及必要的具体建议。"
+            "涉及材料缺失或依据不足时，仍须逐项说明其对判断的影响。"
+        )
+    if variant == "structured":
+        sections = (
+            ("任务与数据边界", "你是严苛"),
+            ("输出格式与原文定位", "必须且只能输出"),
+            ("引用与适用范围", "evidence_ids 只能"),
+            ("事实判断与例外", "审查目标是"),
+            ("范围外输入", "对于明确的买卖"),
+            ("风险等级与实际后果", "风险等级必须"),
+        )
+        prompt = _SYSTEM_PROMPT
+        for title, start in sections:
+            prompt = prompt.replace(start, f"【{title}】\n{start}", 1)
+        return prompt
+    raise ValueError("unknown review prompt variant")
 
 
 class ReviewValidationError(ValueError):
@@ -150,6 +179,20 @@ class ReviewContext(TypedDict):
     # Runtime-only dependency: never put a client or credentials in graph state.
     llm: object
     trace: NotRequired[list[ReviewTraceEvent]]
+    variant: NotRequired[str]
+    timings: NotRequired[dict[str, list[float]] | None]
+    progress: NotRequired[object]
+    stream_model: NotRequired[bool]
+
+
+def _emit_progress(runtime: Runtime[ReviewContext], event: str, data: dict) -> None:
+    callback = runtime.context.get("progress")
+    if callback is None:
+        return
+    try:
+        callback(event, data)
+    except Exception as error:
+        logger.warning("Review progress signal failed (%s)", type(error).__name__)
 
 
 def _traced_update(
@@ -172,17 +215,20 @@ def _traced_update(
 
 def drafting_node(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict:
     started = perf_counter()
+    timings = runtime.context.get("timings")
+    stream_model = runtime.context.get("stream_model", False)
+    if stream_model and state["errors"]:
+        _emit_progress(runtime, "retry_started", {"attempt": state["retry_count"] + 1})
     messages = list(state.get("messages", []))
     if not messages:
+        variant = runtime.context.get("variant", "baseline")
+        laws = [{"law_id": item.evidence_id, "正文": item.content} for item in state["evidence_list"]]
+        data = {"合同文本": state["contract_text"], "法律依据": laws}
+        if variant == "laws_first":
+            data = {"法律依据": sorted(laws, key=lambda law: law["law_id"]), "合同文本": state["contract_text"]}
         messages = [
-            SystemMessage(content=_SYSTEM_PROMPT),
-            HumanMessage(content=json.dumps({
-                "合同文本": state["contract_text"],
-                "法律依据": [
-                    {"law_id": item.evidence_id, "正文": item.content}
-                    for item in state["evidence_list"]
-                ],
-            }, ensure_ascii=False)),
+            SystemMessage(content=review_prompt(variant)),
+            HumanMessage(content=json.dumps(data, ensure_ascii=False)),
         ]
     if state["errors"]:
         messages.append(HumanMessage(content=
@@ -190,9 +236,19 @@ def drafting_node(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict:
             "。请重新生成完整 JSON 数组，仅复制合同中原句，仅引用给定法条 ID，"
             "不含 Markdown 或其他文本。"
         ))
+    if timings is not None:
+        timings.setdefault("prompt_ms", []).append(round((perf_counter() - started) * 1000, 3))
     try:
-        response = invoke_model(runtime.context["llm"], messages)
-        content = response.content
+        if stream_model:
+            content = invoke_model_stream(
+                runtime.context["llm"], messages,
+                attempt=state["retry_count"] + 1,
+                progress=lambda event, data: _emit_progress(runtime, event, data),
+                timings=timings,
+            )
+        else:
+            response = invoke_model(runtime.context["llm"], messages, timings=timings)
+            content = response.content
     except Exception as error:
         # SDKs may wrap our transport deadline in APIConnectionError.
         check_deadline()
@@ -218,6 +274,8 @@ def drafting_node(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict:
 
 def critic_node(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict:
     started = perf_counter()
+    if runtime.context.get("stream_model", False):
+        _emit_progress(runtime, "critic_started", {"attempt": state["retry_count"] + 1})
     try:
         results = validate_response(
             state["current_draft"], state["contract_text"],
