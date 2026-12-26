@@ -7,7 +7,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms)),requests=[],checks=[];
 const pass=label=>{checks.push(label);console.log('PASS '+label)};
 const policy=JSON.parse(execFileSync(path.join(root,'.venv/Scripts/python.exe'),['-c','import json;from backend.app.core.privacy import privacy_policy;print(json.dumps(privacy_policy()))'],{cwd:root,windowsHide:true,encoding:'utf8'}));
 const law=JSON.parse(fs.readFileSync(path.join(root,'backend/data/laws/civil_code_lease_703_734.json'),'utf8')).find(x=>x.law_id==='LAW-716');
-let mode='sse',edge,cdp,origin;
+let mode='sse',edge,cdp,origin,finishHeld,emitHeld;
 const review=body=>({status:'success',results:[{clause_id:'C-01',original_clause:body.contract_text.split('\n')[0],risk_level:'HIGH',explanation:'合成风险解释，仅用于浏览器验收。',evidence_ids:['LAW-716'],negotiation_tip:'请核对具体事实。'}],total_risks:1,failure_code:null,reason:null,errors:[],retry_count:0,trace_label:'本次执行回放',trace:[],evidence_by_id:{'LAW-716':{article_no:law.article_no,law_name:law.law_name,content:law.content,source_url:law.source_url,verified_date:law.verified_date}},review_context_id:'browser-sse-fixture'});
 function frame(id,event,data){return `id: ${id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`;}
 async function writeChunked(res,text){const bytes=Buffer.from(text);for(let i=0;i<bytes.length;i+=3){res.write(bytes.subarray(i,Math.min(i+3,bytes.length)));await pause(2);}}
@@ -23,6 +23,13 @@ const server=http.createServer(async(req,res)=>{
   if(mode==='invalid_media'){res.setHeader('Content-Type','application/jsonish');res.end(JSON.stringify(review(body)));return;}
   if(mode==='json'||!req.headers.accept?.includes('text/event-stream')){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(review(body)));return;}
   res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});
+  if(mode==='hold'){
+    res.write(frame(1,'input_checked',{policy_version:policy.version}));
+    let seq=1;
+    emitHeld=event=>res.write(frame(++seq,event,{attempt:1}));
+    finishHeld=()=>res.end(frame(++seq,'done',{review:review(body)}));
+    return;
+  }
   await writeEvent(res,1,'input_checked',{policy_version:policy.version});
   if(mode==='disconnect'){res.destroy();return;}
   await writeEvent(res,2,'configuration_completed',{});
@@ -57,8 +64,12 @@ async function fill(value){await ev(`(()=>{const e=document.getElementById('cont
  const target=await(await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'})).json();const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r,{once:true}));cdp=new CDP(ws);
  await cdp.send('Runtime.enable');await cdp.send('Page.enable');await cdp.send('Network.enable');await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await cdp.send('Page.navigate',{url:origin});
- await until('document.getElementById("analyze-contract")','page mounted');
+ // The unmounted HTML also contains this button. Filling it before Vue
+ // installs the input listener loses the synthetic edit on first render.
+ await until('document.querySelector("#workspace-app[data-v-app] #analyze-contract")','Vue mounted');
+ assert.equal(await ev('document.querySelector("#input-hint span").textContent'),'本机按规则遮蔽手机号、身份证号、姓名和详细地址，可能遗漏，请核对正文。');
  await fill('房屋租赁合同\n租客未经房东同意擅自转租房屋。');
+ assert.ok(await ev('document.getElementById("contract-input").value.includes("转租房屋")'));
  await until('!document.getElementById("analyze-contract").disabled','privacy ready');
  await ev('document.getElementById("analyze-contract").click();document.getElementById("analyze-contract").click()');
  await until('document.querySelector(".review-candidates") && document.querySelector(".review-candidates").textContent.includes("本次召回 1 条")','candidates arrive before final');
@@ -66,7 +77,8 @@ async function fill(value){await ev(`(()=>{const e=document.getElementById('cont
  await until('document.querySelector(".analysis-wait").textContent.includes("AI 正在深度推理")','reasoning stage');
  await click('.review-candidates>summary');
  assert.equal(await ev('document.querySelector(".review-candidates").open'),true);
- assert.equal(await ev('document.querySelector(".review-candidates .law-card .law-token").textContent'),'LAW-716');
+ assert.equal(await ev('document.querySelector(".review-candidates .law-card summary").textContent'),'《民法典》第七百一十六条 · 法条全文');
+ assert.equal(await ev('document.querySelector(".review-candidates .law-card .law-body").textContent'),law.content);
  assert.ok(!(await ev('document.body.textContent')).includes('reasoning_content'));
  await until('document.querySelectorAll("#risk-items [data-clause]").length===1','final result');
  assert.equal(requests.length,1);assert.equal(requests[0].accept,'text/event-stream');
@@ -83,6 +95,67 @@ async function fill(value){await ev(`(()=>{const e=document.getElementById('cont
  await until('document.querySelector("#dossier .notice-error")','disconnect error visible');
  await pause(350);assert.equal(requests.length,4);assert.ok((await ev('document.querySelectorAll("#risk-items [data-clause]").length'))>=1);
  pass('Midstream disconnect does not repost and preserves the previous successful review');
+ // A new page has no accepted review. Hold the next stream at input_checked
+ // so assertions cover the waiting DOM, independent of the machine's speed.
+ await cdp.send('Page.navigate',{url:origin+'/?fresh'});
+ await until('location.search==="?fresh" && document.querySelector("#workspace-app[data-v-app] #load-sample:enabled")','fresh workspace');
+ const submit=async(text,nextMode)=>{
+   mode=nextMode;await fill(text);await click('#analyze-contract');
+   if(nextMode==='hold')await until('document.querySelector(".analysis-wait")?.innerText.includes("合同与隐私检查已完成")','held stream');
+ };
+ const snapshot=()=>ev('document.querySelector("#submitted-document").textContent');
+ const label=()=>ev('document.querySelector(".review-snapshot").innerText');
+ const first='第一份租赁合同，租期为十二个月。',second='第二份租赁合同，租金按月结算。';
+ await submit('首次失败的劳动合同，非租赁正文。','disconnect');
+ await until('document.querySelector("#dossier .notice-error")','first request fails');
+ await submit(first,'hold');
+ assert.equal(await snapshot(),first);
+ assert.equal(await ev('document.querySelector("#dossier .notice-warn")?.innerText.includes("旧版")??false'),false);
+ assert.doesNotMatch(await label(),/第 \d+ 次分析/);
+ await click('#edit-contract');await fill('未提交的另一份租赁合同编辑内容。');
+ assert.equal(await snapshot(),first);
+ finishHeld();
+ await until('document.querySelectorAll(".dossier-head-actions option").length===1 && document.querySelector(".risk-select")','first accepted result');
+ await submit(second,'hold');
+ assert.equal(await snapshot(),first);
+ assert.match(await label(),/正在审查.*新版本.*当前正文和结果来自第 1 次分析/);
+ assert.ok(await ev('document.querySelector(".risk-select").textContent.includes("第一份租赁合同")'));
+ const waiting=()=>ev('document.querySelector(".analysis-wait").innerText');
+ const hint='document.querySelector(".review-reasoning-hint")';
+ emitHeld('generation_started');
+ await until('document.querySelector(".analysis-wait").innerText.includes("正在请求模型")','request stage');
+ await pause(2100);
+ emitHeld('reasoning_started');
+ await until('document.querySelector(".analysis-wait").innerText.includes("AI 正在深度推理")','held reasoning');
+ assert.equal(await ev('!!'+hint),false);
+ await pause(13200);
+ assert.equal(await ev('!!'+hint),false,'total elapsed must not trigger the reasoning hint');
+ await until('!!'+hint,'long reasoning explanation');
+ assert.match(await waiting(),/模型仍在分析合同/);
+ assert.match(await waiting(),/深度推理 · 第 1 次/);
+ assert.doesNotMatch(await waiting(),/Critic|%|％|剩余|预计|倒计时/);
+ emitHeld('content_started');
+ await until('document.querySelector(".analysis-wait").innerText.includes("AI 正在整理审查结果")','content stage');
+ assert.equal(await ev('!!'+hint),false);
+ emitHeld('critic_started');
+ await until('document.querySelector(".analysis-wait").innerText.includes("正在进行原句与依据校验")','validation stage');
+ assert.match(await waiting(),/原句与依据校验 · 第 1 次/);
+ assert.doesNotMatch(await waiting(),/Critic|%|％|剩余|预计|倒计时/);
+ assert.equal(await ev('document.querySelectorAll(".review-live-steps li").length'),5);
+ pass('Long reasoning hint follows actual SSE stage duration, clears on content and adds no fictional progress');
+ finishHeld();
+ await until('document.querySelectorAll(".dossier-head-actions option").length===2','second accepted result');
+ assert.equal(await snapshot(),second);
+ await click('#edit-contract');await submit('第三份租赁合同，协商提前退租。','hold');
+ assert.match(await label(),/第 2 次分析/);
+ await ev('(()=>{const el=document.querySelector(".dossier-head-actions select");el.selectedIndex=0;el.dispatchEvent(new Event("change"))})()');
+ assert.equal(await snapshot(),first);
+ assert.match(await label(),/第 1 次分析/);
+ finishHeld();
+ await until('document.querySelector("#view-ready-review") && !document.querySelector(".analysis-wait")','history choice wins');
+ assert.equal(await snapshot(),first);
+ assert.equal(requests.length,8);
+ pass('Frozen waiting snapshot after first failure, retained successful review and explicit history selection');
  assert.equal(cdp.errors.length,0,JSON.stringify(cdp.errors));assert.equal(cdp.external.length,0);
  fs.writeFileSync(path.join(output,'browser-results.json'),JSON.stringify({passed:checks.length,failed:0,checks,requests:requests.length,external_requests:cdp.external.length,fixture:'explicit HTTP SSE doubles; no cloud'},null,2));
  console.log('Review SSE browser groups passed: '+checks.length);

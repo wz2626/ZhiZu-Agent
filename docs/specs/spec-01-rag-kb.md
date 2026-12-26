@@ -24,9 +24,9 @@ Windows 发布包在 `.runtime/chroma_cloud/` 内预置默认云索引。显式 
 
 云端向量元素仅接受有限的 `int` 或 `float`，显式排除 `bool`；字符串数字、`None`、NaN 和正负 Infinity 均抛出不含原始值或密钥的 `ValueError`。请求/响应解析失败由适配器抛出脱敏的 `RuntimeError`。`core/config.py` 中的 `has_real_key` 供配置完整性检查与向量模式选择共用：去除首尾空白、忽略大小写，并排除包含 `your_`、`placeholder`、`replace_me`、`填入`、`示例` 的占位值；不会联网验证密钥。
 
-mock 仅供离线开发测试，1024 维确定性向量的检索分数不能视为法律相关性的可靠度。云端检索前后端再次用正则遮蔽手机号和身份证号；上层仍需处理姓名、地址等自由文本的人工预览。
+mock 仅供离线开发测试，1024 维确定性向量的检索分数不能视为法律相关性的可靠度。上层业务保留可见快照预览，向量云调用前按 [Spec 02](spec-02-risk-review.md) 独立复查最终载荷。
 
-后端手机号脱敏支持可选 `+86`/`86` 前缀、连续 11 位及 3-4-4 空格或短横线分隔；身份证支持具有出生日期结构的 18 位（尾号数字或 `X/x`）及 15 位号码，不做 MOD11-2 校验码验证。匹配保留前后数字环视，不从连续的长数字串中截取号码；普通日期、法条号及常见银行卡号应保留。前端脱敏预览按后续模块实现，后端遮蔽不代替姓名、地址等人工检查。
+后端手机号脱敏支持可选 `+86`/`86` 前缀、连续 11 位及 3-4-4 空格或短横线分隔；身份证支持符合号码形状的 18 位（尾号数字或 `X/x`）及 15 位号码，不做 MOD11-2 校验码验证。匹配保留前后数字环视，不从连续的长数字串中截取号码；普通日期、法条号及常见银行卡号应保留。四类策略的号码边界与分隔规则以 Spec 06 为准，仍需人工核对。
 
 ## 检索与证据
 
@@ -40,6 +40,6 @@ mock 仅供离线开发测试，1024 维确定性向量的检索分数不能视�
 
 状态与搜索路径都在构造 `PersistentClient` 前检查 `chroma.sqlite3` 是否存在；缺库或空目录不构造客户端。已有文件先通过 SQLite `mode=ro` 连接执行 `PRAGMA quick_check`，避免损坏库使 Chroma 留下部分初始化状态。客户端构造、获取集合、读取元数据/ID 的数据库、Chroma、文件访问异常及 Chroma 包装的 `ValueError` 均受控处理；状态接口返回 HTTP 200、`is_ready=false`、`indexed_count=0`。此时 0 是计数不可读时的兼容回退值，不代表确认库内没有记录。客户端按请求关闭；单次搜索复用同一个客户端与集合完成状态核验和检索。
 
-`POST /api/kb/search` 接收 `KBSearchRequest`：去除首尾空白后的 `query` 长度 1～500，`top_k` 默认 4、范围 1～8。后端先用正则遮蔽手机号和身份证号，再打开已存在的集合检索；此路径不创建目录、集合或法条记录。未就绪返回 HTTP 503，错误体 `detail` 包含 `code=KB_NOT_READY`、`indexed_count` 和运行 `scripts/init_kb.py` 的提示。成功时 `KBSearchResponse` 返回脱敏 `query`、`top_k`、`results`（`EvidenceItem` 列表）、`direct_basis_sufficient` 和 `boundary_notice`。押金返还、提前退租费用或具体通知天数等本章无直接规定的细则标记依据不足，提示补充合同约定及其他适用依据。该标记只反映本库范围，不能代替法律判断。
+`POST /api/kb/search` 接收 `KBSearchRequest`：去除首尾空白后的 `query` 长度 1～500，`top_k` 默认 4、范围 1～8。后端按 Spec 02 输入规则处理 query 并复核长度，超限按原接口拒绝（不新增 428），通过后打开已存在的集合检索；此路径不创建目录、集合或法条记录。未就绪返回 HTTP 503，错误体 `detail` 包含 `code=KB_NOT_READY`、`indexed_count` 和运行 `scripts/init_kb.py` 的提示。成功时 `KBSearchResponse` 返回脱敏 `query`、`top_k`、`results`（`EvidenceItem` 列表）、`direct_basis_sufficient` 和 `boundary_notice`。押金返还、提前退租费用或具体通知天数等本章无直接规定的细则标记依据不足，提示补充合同约定及其他适用依据。该标记只反映本库范围，不能代替法律判断。
 
 搜索期间的集合未就绪、非法 ID 污染、数据库/Chroma 异常、向量数值/维度或距离校验异常均返回 HTTP 503 `KB_NOT_READY`；若尚未成功读取条数，`indexed_count` 回退为 0。云端向量调用失败的 `RuntimeError` 返回 HTTP 503，`detail.code=UPSTREAM_EMBEDDING_ERROR`、`detail.message=云端向量服务异常，请稍后重试。`，不混用知识库错误码或泄露底层异常。请求模型校验错误仍返回 HTTP 422。

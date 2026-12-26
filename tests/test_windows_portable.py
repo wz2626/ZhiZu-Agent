@@ -10,6 +10,157 @@ from packaging.utils import canonicalize_name
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize("name", [
+    "sub/.ENV", "a/.env.local", "x/.venv", "sub/.runtime/launcher", ".runtime/launcher",
+    "a/secret.key", "b/id_rsa", "x/y/key.pfx", "a/debug.log.1", "a/debug.log",
+    "a/.cache", "a/__pycache__", ".runtime/chroma_cloud/.env", "a/.env.tmp-any",
+])
+def test_forbidden_even_empty(modules, tmp_path, name):
+    files, _, _ = modules
+    (tmp_path / name).mkdir(parents=True)
+    with pytest.raises(ValueError, match="禁止交付"):
+        files.inventory(tmp_path, ())
+
+
+@pytest.mark.parametrize("prefix", [b"sk-", b'{"CHAT_API_KEY": "', b"Authorization: Bearer ", b"API_KEY="])
+def test_inventory_privacy_scope(modules, tmp_path, prefix):
+    files, _, _ = modules
+    token = prefix + b"synthetic" * 4
+    for name in (".runtime/chroma_cloud/chroma.sqlite3", ".runtime/zhizu-bundled-kb.json",
+                 "python/Lib/pkg.py", "frontend-web/vendor/vue.js"):
+        p = tmp_path / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(token)
+    (tmp_path / ".env.example").write_bytes(b"CHAT_API_KEY=your_chat_key_placeholder_for_example")
+    (tmp_path / "roots.pem").write_bytes(b"-----BEGIN CERTIFICATE-----")
+    assert not files.CREDENTIAL.search(b"api_key=settings.embedding_api_key")
+    assert len(files.inventory(tmp_path, ())) == 6
+    with pytest.raises(ValueError, match="密钥"):
+        files.inventory(tmp_path, {token})
+    for name in ("scripts/a.py", ".env.example", "README.md", "frontend-web/index.html"):
+        p = tmp_path / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"# previous " + token)
+        with pytest.raises(ValueError, match="凭据") as error:
+            files.inventory(tmp_path, ())
+        assert token.decode() not in str(error.value) and name in str(error.value)
+        p.unlink()
+    (tmp_path / "roots.pem").write_bytes(b"-----BEGIN OPENSSH PRIVATE KEY-----\n")
+    with pytest.raises(ValueError, match="私钥"):
+        files.inventory(tmp_path, ())
+
+
+@pytest.fixture
+def crt(modules, tmp_path, monkeypatch):
+    files, runtime, _ = modules
+    folder = tmp_path / "官方 目录/x64/Microsoft.VC145.CRT"
+    folder.mkdir(parents=True)
+    monkeypatch.setenv("ZHIZU_CRT_DIR", str(folder))
+    monkeypatch.setattr(files, "crt_version", lambda paths: "14.51.12345.0")
+    assert set(runtime.CRT_FILES) == {"msvcp140.dll", "msvcp140_1.dll",
+                                      "vcruntime140.dll", "vcruntime140_1.dll"}
+    for name in runtime.CRT_FILES:
+        (folder / name).write_bytes(b"MZ" + bytes(58) + b"\x40\0\0\0PE\0\0\x64\x86")
+    return folder
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_crt_required_and_verified(modules, crt, tmp_path, index):
+    import build_windows_portable as builder
+    files, runtime, _ = modules
+    home = tmp_path / "out/python"
+    expected = files.copy_crt(home, files.crt_source())
+    runtime.require_crt(home)
+    assert len(expected) == 5
+    builder.check_crt_manifest(files.inventory(home.parent, ()), expected)
+    name = runtime.CRT_FILES[index]
+    (home / name).write_bytes(b"tampered")
+    with pytest.raises(ValueError, match=name):
+        builder.check_crt_manifest(files.inventory(home.parent, ()), expected)
+    (home / name).unlink()
+    with pytest.raises(RuntimeError, match=name):
+        runtime.require_crt(home)
+    (crt / name).unlink()
+    with pytest.raises(ValueError, match=name):
+        files.crt_source()
+
+
+def test_actual_app_text_has_no_credential_hits(modules):
+    files, _, _ = modules
+    for p in files.app_files(ROOT):
+        if "vendor" not in p.parts and files.CREDENTIAL.search(p.read_bytes()):
+            pytest.fail(f"疑似凭据 {p.relative_to(ROOT)}")
+
+
+def test_crt_wrong_architecture_or_old(modules, crt, monkeypatch):
+    files, runtime, _ = modules
+    monkeypatch.setattr(files, "crt_version", lambda paths: "14.42.34438.0")
+    with pytest.raises(ValueError, match="过旧"):
+        files.crt_source()
+    p = crt / runtime.CRT_FILES[0]
+    p.write_bytes(p.read_bytes()[:-2] + b"\x4c\x01")
+    with pytest.raises(ValueError, match="x64"):
+        files.crt_source()
+
+
+def test_changed_crt_rejected_before_smoke(modules, crt, tmp_path):
+    files, runtime, _ = modules
+    source = files.crt_source()
+    (crt / runtime.CRT_FILES[0]).write_bytes(b"changed")
+    with pytest.raises(ValueError, match="已变化"):
+        files.copy_crt(tmp_path / "out/python", source)
+
+
+def test_bad_crt_signatures_or_versions(modules, monkeypatch):
+    files, _, _ = modules
+    monkeypatch.setenv("SystemRoot", "Windows")
+    for code, stdout in [(1, b""), (0, b"14.51.0.1\n14.51.0.2\n")]:
+        monkeypatch.setattr(subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=code, stdout=stdout))
+        with pytest.raises(ValueError, match="签名"):
+            files.crt_version(["a", "b"])
+
+
+def test_batch_format_and_error_handling():
+    for name in ("构建Windows绿色包.bat", "启动智租博弈.bat", "配置模型服务.bat", "scripts/bootstrap.cmd"):
+        raw = (ROOT / name).read_bytes()
+        assert not raw.startswith(b"\xef\xbb\xbf") and b"\n" not in raw.replace(b"\r\n", b"")
+        text = raw.decode("utf8")
+        assert "setlocal DisableDelayedExpansion" in text and "无法进入" in text
+        assert "chcp 65001" in text and text.rindex("popd") < text.rindex("exit /b %")
+        if name.endswith(".bat"):
+            assert "pause" in text and 'pushd "%~dp0"' in text
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe")
+@pytest.mark.parametrize("name", ["启动智租博弈.bat", "配置模型服务.bat"])
+@pytest.mark.parametrize("code", [0, 7, -17])
+def test_batch_forwards_code(tmp_path, name, code):
+    root = tmp_path / "中文 空格!x!%TEMP%"
+    (root / "scripts").mkdir(parents=True)
+    (root / "entry.bat").write_bytes((ROOT / name).read_bytes())
+    (root / "scripts/bootstrap.cmd").write_bytes(f"@exit /b {code}\r\n".encode())
+    result = subprocess.run(["cmd.exe", "/d", "/v:on", "/c", "entry.bat"], cwd=root,
+                            input=b"x\r\n", capture_output=True, timeout=10)
+    assert result.returncode & 0xffffffff == code & 0xffffffff
+
+
+def test_summary_and_probe(modules, monkeypatch, tmp_path, capsys):
+    import build_windows_portable as builder
+    monkeypatch.setenv("SystemRoot", "Windows")
+    def inspect(args, **kwargs):
+        probe = args[-1]
+        compile(probe, "<smoke>", "exec")
+        assert all(s in probe for s in ("chromadb_rust_bindings", "onnxruntime_pybind11_state",
+                                         "GetModuleFileNameW"))
+    monkeypatch.setattr(subprocess, "run", inspect)
+    builder.smoke(tmp_path)
+    builder.summary(tmp_path, dict(built_at="2026-12-26", files={"frontend-web/index.html": "a"*64},
+                    knowledge_base=dict(count=32, identity="cloud:BAAI/bge-m3")), 12345)
+    text = capsys.readouterr().out
+    assert all(s in text for s in (str(tmp_path), "2026-12-26", "a"*16, "32 条", "BAAI/bge-m3",
+                                   "2 个文件", "12,345 字节"))
+
+
 @pytest.fixture
 def modules(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))

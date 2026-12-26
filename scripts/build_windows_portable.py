@@ -12,7 +12,8 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dotenv import dotenv_values
 from launcher_files import file_lock, InUse
-from portable_files import ROOT, app_files, checked, copy_file, copy_python, digest, inventory
+from portable_files import (ROOT, app_files, checked, copy_crt, copy_file, copy_python,
+                            crt_source, digest, inventory)
 from portable_retention import BUNDLE, publish
 from windows_runtime import FLAGS, clean_environment
 
@@ -39,7 +40,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path('scripts').resolve()))
 from windows_runtime import validate
 validate(Path.cwd())
-import launcher, configure_models, start, chromadb_rust_bindings
+import launcher, configure_models, start, chromadb_rust_bindings, onnxruntime
+from onnxruntime.capi import onnxruntime_pybind11_state
+import ctypes
+from windows_runtime import CRT_FILES
+for name in CRT_FILES:
+    path = Path.cwd() / "python" / name
+    loaded = ctypes.WinDLL(name, winmode=0x200)
+    buffer = ctypes.create_unicode_buffer(32768)
+    if (not ctypes.windll.kernel32.GetModuleFileNameW(ctypes.c_void_p(loaded._handle), buffer, len(buffer))
+            or Path(buffer.value).resolve() != path.resolve()):
+        raise RuntimeError("运行库未从包内加载：" + name)
 import json, shutil, tempfile
 sys.path.insert(0, str(Path.cwd()))
 import backend.app.main, docx, pdfplumber, lxml.etree, PIL.Image
@@ -66,11 +77,28 @@ if any(find_spec(name) for name in ('pip', 'pytest')):
                    env=env, cwd=out, timeout=240, check=True)
 
 
+def check_crt_manifest(files, expected):
+    for name, sha in expected.items():
+        if files.get(name) != sha:
+            raise ValueError(f"运行库文件缺失或已变化 {name}")
+
+
+def summary(final, manifest, total_bytes):
+    kb = manifest["knowledge_base"]
+    files = manifest["files"]
+    print(f"构建时间 {manifest['built_at']}\n最终交付目录 {final}\n"
+          f"frontend-web/index.html SHA-256（前 16 位） {files['frontend-web/index.html'][:16]}\n"
+          f"法条 {kb['count']} 条，向量模型 {kb['identity']}\n"
+          f"含清单共 {len(files) + 1:,} 个文件，{total_bytes:,} 字节（{total_bytes / 1048576:.2f} MiB）",
+          flush=True)
+
+
 def build(refresh=False):
     if (sys.platform != "win32" or sys.version_info[:2] != (3, 12) or sys.maxsize.bit_length() != 63
             or platform.machine().upper() not in ("AMD64", "X86_64")
             or Path(sys.prefix).resolve() != (ROOT / ".venv").resolve()):
         raise ValueError("请使用本项目 .venv 的 Windows x64 Python 3.12")
+    crt = crt_source()
     checked(ROOT / ".runtime")
     checked(OUTPUT)
     releases = checked(OUTPUT / "releases")
@@ -91,6 +119,7 @@ def build(refresh=False):
                         *(["--refresh-kb"] if refresh else [])], check=True, cwd=ROOT)
         print("复制独立 Python 及生产依赖…", flush=True)
         packages = copy_python(out)
+        expected_crt = copy_crt(out / "python", crt)
         print("检查内置解释器和原生组件…", flush=True)
         smoke(out)
         print("扫描凭据并生成清单…", flush=True)
@@ -99,18 +128,19 @@ def build(refresh=False):
                 or any(files.get(rel.as_posix()) != sha for rel, sha in sources.items())
                 or digest(ROOT / "requirements.txt") != req_hash):
             raise ValueError("构建期间源码发生变化，请重新构建")
-        if any((out / name).exists() for name in (".env", ".runtime/launcher", ".venv")):
-            raise ValueError("发现运行残留")
+        check_crt_manifest(files, expected_crt)
         marker = json.loads((out / ".runtime/zhizu-bundled-kb.json").read_text("utf8"))
         if packages.get("chromadb") != marker["chromadb"]:
             raise ValueError("构建环境 ChromaDB 与交付版本不一致，请先更新开发环境")
         manifest = dict(schema_version=1, distribution="windows-portable", build_id=work.name,
                         built_at=datetime.now().astimezone().isoformat(), python=platform.python_version(),
                         platform="Windows-x64", packages=packages, requirements_sha256=req_hash,
-                        knowledge_base=marker, files=files)
+                        knowledge_base=marker, crt_version=crt[1], files=files)
         (out / "build-manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf8")
+        total_bytes = sum((out / name).stat().st_size for name in (*files, "build-manifest.json"))
         publish(work, releases)
+        summary(releases / work.name / BUNDLE, manifest, total_bytes)
 
 
 if __name__ == "__main__":

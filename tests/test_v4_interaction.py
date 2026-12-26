@@ -87,7 +87,7 @@ def test_unicode_digit_shapes_mask_without_changing_business_values(digit):
     text = "合同" + digit * 18 + "，押金3500元，2026年11月5日，比例50%。"
     report = redact_report(text)
     assert report["safe_text"] == "合同***，押金3500元，2026年11月5日，比例50%。"
-    assert report["spans"] == [{"start": 2, "end": 20, "kind": "id"}]
+    assert report["spans"] == [{"start": 2, "end": 20, "kind": "id", "replacement": "***"}]
 
 
 def test_answer_ids_survive_replay_and_answers_do_not_follow_new_question_order():

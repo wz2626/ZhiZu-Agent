@@ -31,7 +31,8 @@ def validate_headers(version, *, practice=False, epoch=None, expected_round=None
 class PrivacySpan(BaseModel):
     start: int = Field(ge=0)
     end: int = Field(ge=1)
-    kind: Literal["phone", "id"]
+    kind: Literal["phone", "id", "name", "address"]
+    replacement: str
 
 
 class PrivacyField(BaseModel):
@@ -50,7 +51,9 @@ class PrivacyPreview(BaseModel):
 
 
 class PrivacyPolicy(BaseModel):
-    engine: Literal["fold-codepoint-v1"]
+    engine: Literal["fold-entities-v4"]
+    entity_rules: dict[str, str]
+    replacements: dict[str, str]
     replacement: Literal["***"]
     char_map: dict[str, str]
     version: str

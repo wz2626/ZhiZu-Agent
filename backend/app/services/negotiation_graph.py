@@ -17,7 +17,7 @@ from backend.app.schemas.negotiation import (
 )
 from backend.app.schemas.knowledge import LawId
 from backend.app.services.scoring import calculate_score, explain_score
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import unsafe_output
 from backend.app.services.negotiation_trace import measured_node
 from backend.app.services.practice_policy import _TEMPLATES, _ACCEPTANCE, scenario_landlord_responder
 
@@ -82,7 +82,7 @@ def _contains_sensitive_numbers(values: list) -> bool:
             pending.extend(value)
         elif isinstance(value, (str, int, float)):
             text = str(value)
-            if redact_pii(text) != text:
+            if unsafe_output(text):
                 return True
     return False
 

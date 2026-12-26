@@ -9,7 +9,7 @@ from langchain_core.embeddings import Embeddings
 
 from backend.app.core.cloud_errors import EmbeddingRequestError, EmbeddingResponseError, provider_code
 from backend.app.core.config import get_settings, has_real_key
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import unsafe_egress
 from backend.app.services.model_gateway import check_deadline, remaining_timeout, post_embeddings
 
 DIMENSIONS = 1024
@@ -53,7 +53,7 @@ class SiliconFlowEmbeddings(Embeddings):
         if not texts:
             return []
         check_deadline()
-        if sum(len(text) for text in texts) > 48000 or any(redact_pii(text) != text for text in texts):
+        if sum(len(text) for text in texts) > 48000 or any(unsafe_egress(text) for text in texts):
             raise ValueError("unsafe or oversized embedding payload")
         try:
             response = post_embeddings(

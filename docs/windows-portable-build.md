@@ -1,12 +1,23 @@
 # Windows 绿色目录构建（开发版）
 
-在 Windows x64 上使用项目原有 CPython 3.12 虚拟环境。基础 Python 需要具备 python.exe、python312.dll、python3.dll、两份 vcruntime140 系列 DLL、DLLs、Lib 和 LICENSE.txt。双击 **构建Windows绿色包.bat**，或在项目根运行以下命令。
+在 Windows x64 上使用项目原有 CPython 3.12 虚拟环境。基础 Python 需要具备 python.exe、python312.dll、python3.dll、DLLs、Lib 和 LICENSE.txt。
+
+从有再分发权限的 Visual Studio 安装目录中选取同一版本的官方桌面 x64 CRT。将环境变量 `ZHIZU_CRT_DIR` 指向完整的 `VC\Redist\MSVC\<版本>\x64\Microsoft.VC*.CRT` 目录，或将以下四个原始文件放在本机 `scripts/windows/x64/Microsoft.VC145.CRT/` 下。请勿提交这些二进制文件。
+
+- `msvcp140.dll`、`msvcp140_1.dll`
+- `vcruntime140.dll`、`vcruntime140_1.dll`
+
+当前依赖中有使用 14.51 链接器的组件，按[微软兼容性要求](https://learn.microsoft.com/en-us/cpp/porting/binary-compat-2015-2017)采用 14.51 或更新的匹配版本。更新生产依赖后重新核对版本下限。不得从 System32、调试版、OneCore 或 NumPy 目录替代。分发前按所用 [Visual Studio 许可条款](https://visualstudio.microsoft.com/license-terms/)和对应版本再分发清单确认授权。保留包内 `python/VC-CRT-NOTICE.txt` 和原始签名。构建器检查 x64 架构、微软签名、原始文件名和统一版本，缺失或过旧时在建库前停止。
+
+准备完成后双击 **构建Windows绿色包.bat**，或在项目根运行以下命令。
 
 ```powershell
 .\.venv\Scripts\python.exe -I -B -X utf8 scripts\build_windows_portable.py
 ```
 
-只取命令最后显示的成功目录，位置为 `.runtime/windows-portable/releases/<编号>/智租博弈 Windows 绿色版/`。每次独立发布，不压缩。失败现场在 releases 外，不能交付。原有 package_release.py 是另一条发布流程，本入口只复用其中的索引验证函数，不执行其 Git 或压缩逻辑。
+只取命令最后显示的成功目录，位置为 `.runtime/windows-portable/releases/<编号>/ZhiZu-Agent-Windows-Portable/`。每次独立发布，不压缩。失败现场在 releases 外，不能交付。原有 package_release.py 是另一条发布流程，本入口只复用其中的索引验证函数，不执行其 Git 或压缩逻辑。
+
+发布时遇到 Windows 拒绝访问或共享、锁定冲突，请关闭占用工作目录的窗口。构建器依次等待 1、2、3、4、5 秒，每次重试前重新核对文件清单。目标已存在时不会覆盖。重试耗尽会保留工作目录和既有发布版本。
 
 ## 旧版本保留
 
@@ -25,7 +36,9 @@
 
 ## 启动和复测
 
-绿色版自动选择包内 Python，使用 -I -B 和 UTF-8，三个入口显式加入 scripts 路径。解析进程保持原有极简环境。启动时检查 Chroma Rust 组件，ONNX Runtime 不作为启动条件。不会从开发机系统目录复制 msvcp140.dll。若提示缺少 VC++，按[首次使用说明](../首次使用说明.md)处理。
+绿色版使用包内 Python、-I -B 和 UTF-8。构建时从同一官方目录复制四份 CRT 到 `python/`，核对清单哈希，并在独立解释器中导入 Chroma Rust 与 ONNX Runtime，核实四份 DLL 的实际加载路径。启动时检查四份文件和 Chroma Rust，启动不单独导入 ONNX。若提示内置文件缺失，请重新完整复制。其他加载错误参见[首次使用说明](../首次使用说明.md)。
+
+发布前扫描所有目录和文件，拒绝个人配置、私钥、日志和缓存，保留专用法条库和标记。第一方文本另查常见凭据格式。成功摘要中的文件数和总字节数包含构建清单自身。
 
 在正式交付前，用原始目录的副本分别验证以下项目。
 

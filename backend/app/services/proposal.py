@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from backend.app.core.cloud_errors import HINTS, provider_code
 from backend.app.core.config import Settings, get_settings, has_real_key
-from backend.app.core.privacy import redact_pii, safe_payload, PRIVACY_POLICY_VERSION
+from backend.app.core.privacy import unsafe_output, safe_payload, PRIVACY_POLICY_VERSION
 from backend.app.schemas.proposal import ProposalDraft, ProposalRequest, ProposalResponse, ProposalTraceEvent
 from backend.app.services.review_context import ReviewContextStore, review_context_store
 from backend.app.services.operation_store import OperationConflict, OperationExpired, OperationBusy
@@ -56,7 +56,7 @@ _MESSAGES = {
 _DRAFT_ERRORS = {
     "format": "生成的草稿格式不符合要求，目标说明已保留。",
     "length": "生成的草稿或待补问题超出长度限制，目标说明已保留。",
-    "privacy": "生成的草稿出现疑似个人号码，已拦截该草稿；不表示你的目标说明有问题。",
+    "privacy": "生成的草稿出现疑似个人号码、姓名或详细地址，已拦截该草稿；不表示你的目标说明有问题。",
     "reference": "生成的草稿引用了未提供或未声明的法律依据，已拦截该草稿；目标说明已保留。",
 }
 
@@ -114,7 +114,7 @@ def validate_proposal(content: str, available: dict) -> ProposalDraft:
     draft = ProposalDraft.model_validate(raw)
     # Check decoded strings: JSON escaping turns a supported tab separator
     # into literal "\\t", which would hide a phone number from the regex.
-    if any(redact_pii(value) != value for value in [draft.proposed_message, *draft.questions]):
+    if any(unsafe_output(value) for value in [draft.proposed_message, *draft.questions]):
         raise DraftValidationError("privacy")
     text = json.dumps([draft.proposed_message, draft.questions], ensure_ascii=False)
     if len(draft.evidence_ids) != len(set(draft.evidence_ids)) or not set(draft.evidence_ids).issubset(available):

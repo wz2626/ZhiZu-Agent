@@ -8,7 +8,7 @@ import re
 import unicodedata
 from decimal import Decimal
 
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import unsafe_output
 from backend.app.schemas.quote_analysis import QuoteDraft
 
 
@@ -239,8 +239,8 @@ def validate_quote(content, request, sources):
         raise ValueError("invalid output size")
     raw = json.loads(content, object_pairs_hook=_unique, parse_constant=_invalid_constant)
     draft = QuoteDraft.model_validate(raw)
-    if any(redact_pii(value) != value for value in _strings(raw)):
-        raise ValueError("unsafe personal number")
+    if any(unsafe_output(value) for value in _strings(raw)):
+        raise ValueError("unsafe personal information")
     if draft.status == "out_of_scope":
         return draft
     labels = [t.label for t in draft.breakdown.tactics]

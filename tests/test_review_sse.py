@@ -18,7 +18,7 @@ from backend.app.core.config import get_settings
 from backend.app.main import app
 from backend.app.services.model_gateway import CloudTransport, cloud_response_budget
 from backend.app.services.review import ContractReviewService
-from backend.app.services.review_stream import ReviewChatOpenAI
+from backend.app.services.review_stream import REVIEW_STREAM_MAX_BYTES, ReviewChatOpenAI
 from backend.app.services.vector_store import LawVectorStoreService, load_authoritative_laws
 
 CONTRACT = "租客按时支付租金。租客未经房东同意擅自转租房屋。"
@@ -325,24 +325,20 @@ def test_accept_negotiation(accept, expected):
     assert _accepts_sse(accept) is expected
 
 
-def test_stream_budget_is_independent_from_sync_budget():
-    body = b"x" * 300000
+@pytest.mark.parametrize("size", [4 * 1024 * 1024 + 1, 8 * 1024 * 1024])
+def test_stream_budget_is_independent_from_sync_budget(size):
+    assert REVIEW_STREAM_MAX_BYTES == 8 * 1024 * 1024
+    body = b"x" * size
     transport = CloudTransport(transport=httpx.MockTransport(
         lambda request: httpx.Response(200, stream=httpx.ByteStream(body)),
     ))
     request = httpx.Request("POST", "https://chat.example.invalid/v1/chat/completions")
-    with cloud_response_budget(4 * 1024 * 1024):
-        streamed = transport.handle_request(request)
-        assert streamed.read() == body
-    with pytest.raises(ValueError, match="byte budget"):
-        transport.handle_request(request).read()
+    with cloud_response_budget(REVIEW_STREAM_MAX_BYTES):
+        assert transport.handle_request(request).read() == body
 
-    body = b"x" * (4 * 1024 * 1024 + 1)
-    with cloud_response_budget(4 * 1024 * 1024):
-        with pytest.raises(ValueError, match="byte budget"):
-            transport.handle_request(request).read()
-
-    body = b"x" * 300000
+    body = b"x" * (256 * 1024)
+    assert transport.handle_request(request).read() == body
+    body += b"x"
     with pytest.raises(ValueError, match="byte budget"):
         transport.handle_request(request).read()
 
@@ -455,7 +451,7 @@ def test_disconnect_keeps_accepted_work_until_actual_cleanup():
         restore_service(previous)
 
 
-def test_mocked_deepseek_wire_parameters_and_reasoning_privacy(monkeypatch):
+def test_mocked_deepseek_wire_parameters_and_reasoning_privacy(monkeypatch, caplog):
     from langchain_core.messages import HumanMessage, SystemMessage
     from backend.app.core.config import Settings
     from backend.app.services.model_gateway import execution_deadline
@@ -482,7 +478,8 @@ def test_mocked_deepseek_wire_parameters_and_reasoning_privacy(monkeypatch):
         return httpx.Response(200, headers={"Content-Type": "text/event-stream"},
                               stream=httpx.ByteStream("".join(frames).encode()))
 
-    monkeypatch.setattr(CloudTransport, "handle_request", httpx.MockTransport(handle).handle_request)
+    # Exercise the real response budget wrapper around the offline transport.
+    monkeypatch.setattr(httpx, "HTTPTransport", lambda **kwargs: httpx.MockTransport(handle))
     settings = Settings(
         chat_base_url="https://api.deepseek.com", chat_model="deepseek-flash",
         chat_api_key="sk-synthetic-sse", embedding_base_url="https://unused.invalid",
@@ -515,3 +512,55 @@ def test_mocked_deepseek_wire_parameters_and_reasoning_privacy(monkeypatch):
     assert captured["reasoning_effort"] == "high"
     assert "stream_options" not in captured and "max_tokens" not in captured
     assert "HIDDEN_SECRET" not in json.dumps(emitted)
+    log = caplog.text
+    assert "result=complete" in log and "limit_bytes=8388608" in log
+    assert "wire_chunks=1" in log and "last_wire_ms=None" not in log
+    assert "first_reasoning_ms=None" not in log and "first_content_ms=None" not in log
+    assert "content_chars=2 finish=stop" in log
+    assert all(value not in log for value in ("HIDDEN_SECRET", "sk-synthetic-sse", "租赁合同"))
+
+
+def test_review_stream_diagnostics_budget_and_isolation(caplog):
+    from backend.app.services.review_stream import invoke_model_stream
+
+    messages = [SimpleNamespace(content="system"), SimpleNamespace(
+        content=json.dumps({"合同文本": "private-contract", "法律依据": []}))]
+
+    class OverBudgetStream(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b"x" * (8 * 1024 * 1024)
+            yield b"x"
+
+    transport = CloudTransport(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, stream=OverBudgetStream())))
+
+    def stream(_messages):
+        yield AIMessageChunk(content="private-output")
+        transport.handle_request(httpx.Request("POST", "https://unused.invalid")).read()
+
+    llm = SimpleNamespace(stream=stream)
+    with pytest.raises(ValueError, match="byte budget"):
+        invoke_model_stream(llm, messages, attempt=1, progress=lambda *_: None)
+    assert "result=byte_budget source=model_gateway:" in caplog.text
+    assert "wire_bytes=8388609 limit_bytes=8388608 wire_chunks=2" in caplog.text
+    assert "sdk_chunks=1" in caplog.text and "content_chars=14" in caplog.text
+    assert "private-" not in caplog.text
+
+    caplog.clear()
+    llm.stream = lambda _: iter([AIMessageChunk(
+        content="", response_metadata={"finish_reason": "private-finish"})])
+    with pytest.raises(ValueError, match="did not complete"):
+        invoke_model_stream(llm, messages, attempt=2, progress=lambda *_: None)
+    assert "attempt=2 result=stream_validation" in caplog.text
+    assert "wire_bytes=0 limit_bytes=None wire_chunks=0" in caplog.text
+    assert "first_content_ms=None content_chars=0 finish=other" in caplog.text
+    assert "private-" not in caplog.text
+
+    def interrupted(_messages):
+        raise ValueError("private-exception")
+
+    llm.stream = interrupted
+    with pytest.raises(ValueError, match="private-exception"):
+        invoke_model_stream(llm, messages, attempt=3, progress=lambda *_: None)
+    assert "attempt=3 result=other source=other:" in caplog.text
+    assert "private-" not in caplog.text

@@ -828,7 +828,7 @@ def comparison_cases(cases: list[dict], selected: list[str]) -> list[dict]:
     by_id = {case["case_id"]: case for case in cases if case["category"] in ("normal", "risk")}
     if "sample" in selected:
         source = (PROJECT_ROOT / "frontend-web/index.html").read_text(encoding="utf-8")
-        matches = re.findall(r"rawText\.value = `(标准房屋租赁合同[^`]+)`;", source)
+        matches = re.findall(r"rawText\.value = `(房屋租赁合同[^`]+)`;", source)
         if len(matches) != 1 or "${" in matches[0] or "\\" in matches[0]:
             raise ValueError("无法唯一识别内置示例合同")
         by_id["sample"] = {"case_id": "sample", "input_text": matches[0]}

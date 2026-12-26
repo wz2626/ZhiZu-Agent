@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 FLAGS = ("-I", "-B", "-X", "utf8")
+CRT_FILES = ("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll")
 VC_HELP = ("请安装或修复微软 Visual C++ x64 运行库后重试。\n"
            "https://aka.ms/vc14/vc_redist.x64.exe")
 
@@ -34,6 +35,13 @@ def clean_environment(env, home):
     env["PATH"] = os.pathsep.join(map(str, (home, home / "DLLs", system / "System32", system)))
 
 
+def require_crt(home):
+    for name in CRT_FILES:
+        path = home / name
+        if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+            raise RuntimeError(f"内置运行库缺失或异常：{name}，请重新完整复制绿色包。")
+
+
 def validate(root):
     home = (root / "python").resolve()
     if (not sys.flags.isolated or Path(sys.executable).resolve() != home / "python.exe"
@@ -41,6 +49,7 @@ def validate(root):
             or sys.version_info[:2] != (3, 12) or sys.maxsize.bit_length() != 63
             or any(not Path(p).resolve().is_relative_to(root) for p in sys.path)):
         raise RuntimeError("内置 Python 环境异常，请从完整目录双击启动。")
+    require_crt(home)
     clean_environment(os.environ, home)
 
 

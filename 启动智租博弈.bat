@@ -1,10 +1,14 @@
 @echo off
-setlocal
+setlocal DisableDelayedExpansion
+set "ERRORLEVEL="
 chcp 65001 >nul
-call "%~dp0scripts\bootstrap.cmd" start
-if errorlevel 1 (
+pushd "%~dp0" || (
+    echo 无法进入程序目录，请检查路径和访问权限。
     pause
     exit /b 1
 )
-exit /b 0
-
+call "scripts\bootstrap.cmd" start
+set "result=%errorlevel%"
+popd
+if not "%result%"=="0" pause
+exit /b %result%

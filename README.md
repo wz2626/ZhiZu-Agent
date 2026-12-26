@@ -4,7 +4,7 @@
 
 ## Windows 绿色版
 
-开发时双击 **构建Windows绿色包.bat**，成功后可在 `.runtime/windows-portable/releases/` 下找到独立目录。完整复制其中的「智租博弈 Windows 绿色版」文件夹即可运行。详见[构建和复测说明](docs/windows-portable-build.md)。
+开发时双击 **构建Windows绿色包.bat**，成功后可在 `.runtime/windows-portable/releases/` 下找到独立目录。完整复制其中的 `ZhiZu-Agent-Windows-Portable` 文件夹即可运行。详见[构建和复测说明](docs/windows-portable-build.md)。
 
 ## 源码启动前准备
 

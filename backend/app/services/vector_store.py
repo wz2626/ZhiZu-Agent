@@ -28,8 +28,9 @@ def mask_sensitive_text(text: str) -> str:
     from backend.app.core.privacy import redact_report
     report = redact_report(text)
     pieces, offset = [], 0
+    legacy = {"phone": "[手机号]", "id": "[身份证号]"}
     for span in report["spans"]:
-        pieces.extend([text[offset:span["start"]], "[手机号]" if span["kind"] == "phone" else "[身份证号]"])
+        pieces.extend([text[offset:span["start"]], legacy.get(span["kind"], span["replacement"])])
         offset = span["end"]
     return "".join([*pieces, text[offset:]])
 

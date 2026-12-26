@@ -17,7 +17,7 @@ from backend.app.core.cloud_errors import HINTS, provider_code
 from backend.app.schemas.knowledge import EvidenceItem
 from backend.app.schemas.review import ReviewClauseResult, ReviewFailureCode, ReviewTraceEvent, RiskLevel
 from backend.app.services.review_trace import FAILURE_MESSAGES, append_trace
-from backend.app.services.vector_store import mask_sensitive_text
+from backend.app.core.privacy import unsafe_output
 from backend.app.services.model_gateway import invoke_model, cloud_error_chain, check_deadline
 from backend.app.services.review_stream import invoke_model_stream
 
@@ -153,8 +153,8 @@ def validate_response(content: str, text: str, evidence_ids: set[str]) -> list[R
         if item.original_clause not in text:
             raise ReviewValidationError("original clause is not a substring of the masked contract")
         for value in (item.clause_id, item.original_clause, item.explanation, item.negotiation_tip):
-            if mask_sensitive_text(value) != value:
-                raise ReviewValidationError("review output contains unmasked sensitive numbers")
+            if unsafe_output(value):
+                raise ReviewValidationError("review output contains unmasked sensitive numbers or personal details")
         if item.risk_level == RiskLevel.HIGH and not item.evidence_ids:
             raise _UngroundedHighRiskError("HIGH finding has no retrieved evidence")
         seen_ids.add(item.clause_id)

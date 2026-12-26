@@ -9,6 +9,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Header, Response
 from fastapi.responses import StreamingResponse
 from backend.app.core.interaction import require_visible_fields
+from backend.app.core.privacy import redact_pii
+from backend.app.services.vector_store import mask_sensitive_text
 from backend.app.schemas.interaction import validate_headers
 
 from backend.app.core.config import Settings, get_settings
@@ -204,6 +206,10 @@ async def generate_proposal(
     require_visible_fields(interaction_version, [{"field": "goal_text", "text": request.goal_text},
                           *[{"field": "answers", "index": index, "question_id": answer.question_id, "text": answer.text}
                             for index, answer in enumerate(request.answers)]])
+    if interaction_version is None:
+        lengths = [len(redact_pii(answer.text)) for answer in request.answers]
+        if any(n > 1000 for n in lengths) or len(redact_pii(request.goal_text)) + sum(lengths) > 2000:
+            raise HTTPException(422, detail="脱敏后目标或回答超出字数限制。")
     try:
         return await cloud_executor.run(lambda: service.generate(request))
     except ReviewContextMissing:
@@ -246,6 +252,8 @@ async def analyze_contract(
     request: ReviewRequest,
     service: Annotated[ContractReviewService, Depends(get_review_service)],
 ) -> ReviewResponse:
+    if not 10 <= len(mask_sensitive_text(request.contract_text)) <= 5000:
+        raise HTTPException(422, detail="脱敏后合同应为 10～5000 字。")
     return await _review_job(service, request, detailed=False)
 
 
@@ -263,6 +271,8 @@ async def analyze_contract_detailed(
 ):
     validate_headers(interaction_version)
     require_visible_fields(interaction_version, [{"field": "contract_text", "text": request.contract_text}])
+    if interaction_version is None and not 10 <= len(redact_pii(request.contract_text)) <= 5000:
+        raise HTTPException(422, detail="脱敏后合同应为 10～5000 字。")
     http_response.headers["Vary"] = "Accept"
     if _accepts_sse(accept):
         return _streaming_review(service, request)

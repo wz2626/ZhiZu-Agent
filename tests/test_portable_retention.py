@@ -11,8 +11,7 @@ import pytest
 @pytest.fixture
 def tmp_path():
     # Windows sandbox temp roots plus the Chroma UUID can exceed MAX_PATH.
-    root = Path(__file__).resolve().parents[1] / ".runtime"
-    root.mkdir(exist_ok=True)
+    root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(dir=root, prefix="retention-test-") as tmp:
         yield Path(tmp)
 
@@ -53,6 +52,61 @@ def test_publish_uses_completion_time_and_always_keeps_current(tmp_path, retenti
     unknown.mkdir()
     retention.publish(work, releases)
     assert set(releases.iterdir()) == {latest, releases / work.name, unrelated, unknown}
+
+
+@pytest.mark.parametrize("code", [5, 32, 33])
+def test_retry_then_publish(tmp_path, retention, monkeypatch, code):
+    releases = tmp_path / "releases"
+    old = make(releases, 1, retention)
+    (old / retention.BUNDLE).rename(old / retention.LEGACY_BUNDLE)
+    work = make(tmp_path, 2, retention)
+    waits = []
+    rename = Path.rename
+
+    def transient(path, target):
+        if len(waits) < 2:
+            error = PermissionError()
+            error.winerror = code
+            raise error
+        return rename(path, target)
+
+    monkeypatch.setattr(retention, "sleep", waits.append)
+    monkeypatch.setattr(Path, "rename", transient)
+    retention.publish(work, releases)
+    assert waits == [1, 2]
+    assert (releases / work.name / "ZhiZu-Agent-Windows-Portable").is_dir()
+    assert (old / retention.LEGACY_BUNDLE).is_dir()
+    retention.publish(make(tmp_path, 3, retention), releases)
+    assert not old.exists()
+
+
+@pytest.mark.parametrize("change", ["blocked", "modified", "collision"])
+def test_retry_stops_safely(tmp_path, retention, monkeypatch, change):
+    releases = tmp_path / "releases"
+    old = make(releases, 1, retention)
+    work = make(tmp_path, 2, retention)
+    waits = []
+
+    def busy(*args):
+        error = PermissionError()
+        error.winerror = 5
+        raise error
+
+    def wait(delay):
+        waits.append(delay)
+        if change == "modified":
+            (work / retention.BUNDLE / "python/python.exe").write_bytes(b"changed")
+        if change == "collision":
+            (releases / work.name).mkdir()
+
+    monkeypatch.setattr(retention, "sleep", wait)
+    monkeypatch.setattr(Path, "rename", busy)
+    monkeypatch.setattr(retention, "prune", lambda *args: pytest.fail("premature cleanup"))
+    with pytest.raises({"blocked": PermissionError, "modified": ValueError,
+                        "collision": FileExistsError}[change]):
+        retention.publish(work, releases)
+    assert waits == ([1, 2, 3, 4, 5] if change == "blocked" else [1])
+    assert work.is_dir() and old.is_dir()
 
 
 def test_failed_publish_never_prunes(tmp_path, retention, monkeypatch):
@@ -135,6 +189,8 @@ def test_failed_smoke_leaves_existing_releases(tmp_path, retention, monkeypatch)
     monkeypatch.setattr(builder, "credentials", lambda: set())
     monkeypatch.setattr(builder, "app_files", lambda root: ())
     monkeypatch.setattr(builder, "copy_python", lambda out: {})
+    monkeypatch.setattr(builder, "crt_source", lambda: None)
+    monkeypatch.setattr(builder, "copy_crt", lambda home, source: {})
     monkeypatch.setattr(builder.subprocess, "run", lambda *args, **kwargs: None)
     monkeypatch.setattr(builder, "publish", lambda *args: pytest.fail("failed build published"))
     def failed(out):

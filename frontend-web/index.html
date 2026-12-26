@@ -100,7 +100,7 @@
     .group-caption { flex-basis:100%; font-size:10px; color:var(--muted); margin:0 0 2px; }
     .risk-select { width:100%; padding:12px 14px; border:0; background:none; color:inherit; text-align:left; }
     .risk-select:hover { background:#1f293704; }
-    .risk-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .risk-heading {display:flex;align-items:center;gap:6px;line-height:1.4}
     .risk-level { display:inline-block; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600; white-space:nowrap; }
     .level-HIGH { color:var(--danger); background:#f9d9d4; }
     .level-MEDIUM { color:var(--warm); background:#f2da9e; }
@@ -185,7 +185,7 @@
     #confirmed-terms.term-list li:before { content:'✓'; position:absolute; left:0; color:var(--accent); font-weight:600; }
     .law-card { margin-top:9px; border:1px solid #0f766e40; border-radius:8px; background:var(--surface-inset); overflow:hidden; }
     .law-card>summary { cursor:pointer; padding:10px 12px; color:#244d47; font-size:13px; }
-    .law-token { margin-right:6px; color:var(--accent); font:11px Consolas,monospace; letter-spacing:.05em; }
+
     .law-body { max-height:220px; overflow:auto; padding:0 11px 10px; font-size:12px; line-height:1.95; white-space:pre-wrap; overflow-wrap:anywhere; }
     .law-meta { padding:9px 12px; border-top:1px solid var(--line-soft); color:var(--muted); font-size:12px; line-height:1.8; }
     .law-meta a { color:var(--accent); }
@@ -430,7 +430,10 @@
     textarea,select,.ui-field{background:var(--paper);border-color:var(--line-control);box-shadow:inset 0 1px 2px rgba(31,41,55,.03)}
     textarea:hover,select:hover,.ui-field:hover{border-color:#65758a}
     .btn{box-shadow:inset 0 1px 0 #1f293704}.btn-primary{box-shadow:0 1px 2px rgba(31,41,55,.08)}
-    @container(min-width:1181px){.workspace.workspace-grid{grid-template-columns:236px minmax(360px,1fr) minmax(400px,440px);gap:18px}}
+    @container(min-width:1181px){
+      .workspace.workspace-grid{grid-template-columns:236px minmax(360px,1fr) clamp(400px,33cqi,440px);gap:18px}
+      #risk-navigation{grid-column:auto}
+    }
     .risk-navigation{padding:18px 14px}.risk-navigation h2{padding-inline:6px}.risk-navigation>.practice-note{padding-inline:6px}
     .risk-counts{margin:0 6px 10px;padding-bottom:13px;gap:5px 11px;font-size:12px}
     .risk-navigation .risk-select{margin-bottom:8px;padding:16px 12px;border:1px solid transparent;border-radius:9px}
@@ -440,8 +443,14 @@
     .task-explanation{padding:24px}.task-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.task-title-row h2{margin:0;font-size:17px;font-weight:600}
     .clause-token{display:inline-flex;align-items:center;min-height:25px;padding:3px 8px;border:1px solid #0f766e30;border-radius:6px;background:#0f766e09;color:var(--accent);font:11px/1.4 'Cascadia Code',Consolas,monospace;letter-spacing:.04em}
     .task-explanation .practice-copy{color:var(--text-secondary);line-height:1.95}
+    #clause-explanation {font-size:14px;line-height:1.85;overflow-wrap:anywhere}
+    #clause-explanation p {margin:0}
+    #clause-explanation p+p {margin-top:10px}
+    #clause-explanation strong {color:var(--ink);font-weight:600;background:none}
     .task-explanation details{border-top:1px solid var(--line-soft);padding-top:13px}.task-explanation details summary{color:var(--text-secondary)}
     mark.current{background:var(--accent-soft);box-shadow:0 0 0 1px #4e9280}
+    #submitted-document:has(mark.current) mark:not(.current,.source-neutral){background:#f8edce}
+    #submitted-document:has(mark.current) mark.source-high:not(.current,.source-neutral){background:#fae5e6}
 
     .task-panel .scenario-settings{padding:22px 20px 12px;background:transparent;border:0}
     .scenario-heading{font-size:12px;color:var(--text-secondary)}.scenario-heading small{color:var(--muted)}
@@ -559,7 +568,7 @@
     #app .topbar {min-height:60px;flex:none;padding:0;gap:12px}
     #app .topbar-actions {padding-block:8px}
     #app .workspace-status {min-height:0;padding:12px 2px;gap:12px;align-items:center}
-    #app .workspace-status h1 {font-size:19px;margin-bottom:2px}
+    #app .workspace-status h1 {font-size:19px;margin-bottom:0}
     #app .workspace-status p {font-size:12px}
     .review-ready{flex:none;color:var(--accent);font-size:12px;white-space:normal;text-align:left}
     @media(max-width:800px){.review-ready{max-width:100%;min-height:32px;padding:6px 10px}}
@@ -573,6 +582,57 @@
     #risk-navigation h2 {font-size:15px;margin-bottom:8px}
     .risk-items {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px}
     #risk-navigation .risk-select {display:block;width:100%;margin-right:0}
+    .risk-heading strong {font-size:14px;font-weight:600}
+    .risk-heading .risk-level {margin-left:auto}
+    .annotation-summary .risk-id {margin-right:5px;color:var(--muted);font-size:11px;line-height:1}
+    .review-mark {font-size:11px;color:var(--muted);white-space:nowrap}
+    .review-mark[data-mark="待协商"] {color:var(--warm)}
+    .review-mark[data-mark="已核对"] {color:var(--accent)}
+    #risk-navigation h2 {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #open-checklist {font-size:12px;font-weight:500;padding:2px 4px}
+    #review-tally {display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 6px 6px;flex:none;color:var(--muted);font-size:12px;line-height:1.5}
+    #review-tally span {white-space:nowrap}
+    .mark-editor {display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted);margin:12px 0}
+    #review-mark {width:auto;padding:5px 10px;font-size:13px}
+    #review-checklist {margin:auto;width:min(680px,94vw);max-height:94dvh;border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink);background:var(--surface-1)}
+    #review-checklist::backdrop {background:#142e2b59}
+    #review-checklist[open] {display:flex;flex-direction:column;gap:12px}
+    #review-checklist h2 {margin:0;font-size:17px}
+    #review-checklist p {margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
+    .checklist-actions {display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #checklist-text {width:100%;height:54dvh;min-height:85px;resize:none;padding:12px;line-height:1.7;font-size:13px;overflow-wrap:anywhere}
+    #version-compare {margin:auto;width:min(990px,96vw);max-height:94dvh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface-1);color:var(--ink);font-size:14px;line-height:1.65}
+    #version-compare::backdrop {background:#142e2b59}
+    #version-compare[open] {display:flex;flex-direction:column}
+    #version-compare header {display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);flex:none}
+    #version-compare h2 {font-size:17px;margin:0}
+    #version-compare h3 {font-size:14px;margin:0}
+    .compare-body {overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px 20px;overflow-wrap:anywhere}
+    .compare-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .compare-columns>* {min-width:0}
+    #version-compare select {width:100%;min-width:0;padding:6px 8px;font-size:13px;text-overflow:ellipsis}
+    .compare-version {background:var(--surface-2);border-radius:9px;padding:12px}
+    .compare-version label {display:flex;align-items:center;gap:12px;white-space:nowrap;font-weight:600}
+    .compare-preview {margin:8px 0 0;white-space:pre-wrap;max-height:25dvh;overflow:auto}
+    .compare-note,.compare-preview {color:var(--muted);font-size:13px}
+    #version-compare summary {color:var(--accent);cursor:pointer;font-size:13px;margin-top:6px}
+    .compare-confirm {display:flex;align-items:center;gap:8px;margin:14px 0 4px;cursor:pointer}
+    .compare-confirm input {flex:none;width:16px;height:16px;accent-color:var(--accent)}
+    .compare-summary {padding:10px 12px;background:var(--accent-soft);border-radius:8px;font-weight:600}
+    .compare-row {padding:14px 0;border-bottom:1px solid var(--line)}
+    .compare-row>h3 {color:var(--accent)}
+    .compare-entry {padding-top:8px}
+    .compare-entry p {margin:6px 0;white-space:pre-wrap}
+    .compare-entry mark {background:#f8e7bd;color:inherit;cursor:text;padding:0}
+    .compare-entry .risk-level {margin-left:6px}
+    .compare-pick {margin-top:8px}
+    #compare-unpaired {margin-top:16px}
+    @media(max-width:680px) {
+      .compare-columns {grid-template-columns:minmax(0,1fr);gap:6px}
+      .compare-body {padding:10px 12px}
+    }
+    .risk-select .annotation-summary {margin-top:6px}
+    .risk-location-note {display:block;color:var(--warm);font-size:12px;line-height:1.4}
     #risk-navigation>.practice-note {font-size:11px;margin:9px 4px 0}
     #risk-navigation .risk-counts {gap:2px;margin-inline:2px;padding-bottom:10px}
     .risk-filter {display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:28px;padding:3px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:background-color 120ms,color 120ms,border-color 120ms}
@@ -615,21 +675,29 @@
     @container (min-width:761px) and (max-width:1180px) {
       #workspace.has-results {grid-template-rows:136px minmax(0,1fr);gap:12px}
       #workspace:not(.has-results) #risk-navigation {display:none}
-      #risk-navigation {grid-column:1/-1;padding:9px 12px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr);column-gap:12px;row-gap:4px}
+      #risk-navigation {grid-column:1/-1;padding:9px 12px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr);column-gap:12px;row-gap:4px}
+      #review-tally {grid-column:3;grid-row:1;align-self:center;margin:0}
+      #risk-counts {grid-column:2;grid-row:1}
       #risk-navigation h2 {font-size:13px;margin:0}
       #risk-navigation .risk-counts {margin:0;padding:0;border:0;align-items:center}
       #risk-navigation .risk-items {grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 0 3px}
-      #risk-navigation .risk-select {flex:0 0 210px;width:210px;padding:7px 10px;margin:0}
-      #risk-navigation .annotation-summary {-webkit-line-clamp:2;font-size:12px;line-height:1.6}
+      #risk-navigation .risk-select {flex:0 0 210px;width:210px;padding:3px 9px;margin:0}
+      #risk-navigation .annotation-summary {-webkit-line-clamp:2;font-size:12px;line-height:1.4;margin-top:2px}
+      #risk-navigation .risk-select:has(.risk-location-note) .annotation-summary {-webkit-line-clamp:1}
       #risk-navigation>.practice-note {display:none}
       #risk-navigation:has(.risk-filter-context) {grid-template-rows:auto auto minmax(0,1fr)}
       #risk-navigation .risk-filter-context {grid-column:1/-1;margin:0;font-size:11px}
       #workspace.has-results:has(.risk-filter-context) {grid-template-rows:158px minmax(0,1fr)}
     }
     @container (max-width:760px) {
-      #app .workspace-status {flex-wrap:wrap;padding:8px 0;gap:6px}
-      #app .workspace-status h1 {font-size:17px}
-      #app .workspace-status>div:first-child {width:100%}
+      #app .topbar {min-height:auto;gap:4px 8px;padding-block:4px}
+      #app .topbar-actions {width:auto;gap:6px;padding-block:0}
+      #app .brand {gap:6px}
+      #app .workspace-status {flex-wrap:wrap;padding-block:6px;gap:4px}
+      #app .workspace-status>div:first-child {display:contents}
+      /* Keep the page heading accessible without repeating it above the pane switcher. */
+      #app .workspace-status h1 {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+      #app .workspace-status .review-ready {min-height:32px;padding-block:4px}
       .pane-switcher {display:flex;width:100%;gap:4px;padding:3px;border:1px solid var(--line-panel);border-radius:9px;background:var(--surface-3)}
       .pane-switcher button {flex:1;min-width:0;min-height:32px;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;font-weight:500;line-height:1.5}
       .pane-switcher button[aria-pressed=true] {background:var(--paper);color:var(--accent);box-shadow:0 1px 3px #29332f14}
@@ -649,9 +717,18 @@
       #trace-console {bottom:64px;height:65%;max-height:calc(100% - 128px)}
     }
     @media (max-height:650px) {
+      @container (max-width:760px) {
+        #risk-navigation {padding:6px 10px}
+        #risk-navigation h2 {margin-bottom:2px;font-size:13px}
+        #review-tally {font-size:11px;margin-bottom:1px}
+        #risk-navigation .risk-counts {padding-bottom:4px}
+        #risk-navigation>.practice-note {margin-top:3px}
+        #risk-navigation .risk-select {padding:5px 8px;margin-bottom:4px}
+        #risk-navigation .annotation-summary {-webkit-line-clamp:2;margin-top:2px;font-size:12px;line-height:1.4}
+      }
       #app .workspace-status {padding-block:6px}
       #app .workspace-status h1 {font-size:16px}
-      #app .topbar {min-height:50px}
+      @container (min-width:761px){#app .topbar {min-height:50px}}
       #dossier>.panel-head {padding-block:9px;min-height:50px}
       #dossier .dossier-heading-copy p {display:none}
       #task-panel .standby-preview {display:none}
@@ -680,23 +757,34 @@
     .tool-mode-switch button[aria-pressed=true] {background:var(--surface-2);color:var(--ink);font-weight:600;box-shadow:0 1px 4px #1f293714}
     .tool-mode-switch button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
     .tool-mode-switch button:disabled {cursor:default;opacity:.65}
-    #proactive-panel {padding:20px;min-width:0;display:flex;flex-direction:column;gap:16px}
-    #proactive-panel h2 {font-size:20px;line-height:1.4;font-weight:650;margin:0 0 6px}
+    #proactive-panel {padding:20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+    #proactive-panel h2 {font-size:20px;line-height:1.4;font-weight:650;margin:0}
     #proactive-panel p {margin:0;line-height:1.75;overflow-wrap:anywhere}
     #proactive-panel .tool-hint {font-size:12px;color:var(--muted)}
     #proactive-panel .tool-context {display:grid;gap:8px;padding:12px;border:1px solid var(--line-soft);border-radius:12px;font-size:13px}
     #proactive-panel label {font-size:13px}
     #proactive-panel textarea,#proposal-clause,#scenario-select {font-size:16px;line-height:1.75}
     #proactive-panel .proposal-tool {margin:0}
-    #proactive-panel .proposal-tool .assistant-boundary {margin-bottom:16px}
-    #proactive-panel .proposal-action-reason {flex-basis:100%;font-size:12px}
+    #proactive-panel .draft-alternative {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:var(--muted);font-size:13px}
+    #proactive-panel #proposal-goal:disabled {min-height:0;padding-block:6px;resize:none;background:var(--surface-inset)}
+    #proactive-panel .proposal-tool:has(#proposal-goal:disabled) .proposal-submit-row {margin-top:8px}
+    #proactive-panel .draft-heading,#quote-panel .quote-field-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+    #proactive-panel .assistant-boundary {color:var(--muted);font-size:12px}
+    #proactive-panel .direction-tag {font-size:11px;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-left:4px}
+    #proactive-panel .proposal-goal-heading {margin:0 0 6px}
+    #proactive-panel .privacy-hint {margin:10px 0;font-size:12px;line-height:1.6}
+    #proactive-panel .tool-context {grid-template-columns:minmax(0,1fr)}
+    #proactive-panel .proposal-ready,#proactive-panel #current-answers {margin-top:10px}
+    #proactive-panel .proposal-action-reason {display:flex;flex:1 0 100%;flex-wrap:wrap;gap:2px 8px;font-size:12px;line-height:1.5;color:var(--muted)}
+    #proactive-panel .proposal-budget-count {margin-left:auto}
+    #proactive-panel .proposal-submit-row {row-gap:6px}
     #proactive-panel .proposal-preview {margin:0}
     #proactive-panel .proposal-reference-footer {margin-top:16px}
     #proactive-panel .proposal-reference-footer .proposal-law-references {margin:0}
     @media(prefers-reduced-motion:reduce){.tool-mode-switch button{transition:none}}
     @media(max-width:600px){.tool-mode-switch{margin:16px 16px 0}#proactive-panel{padding:16px}}
-    #quote-panel {padding:20px;min-width:0;display:flex;flex-direction:column;gap:16px}
-    #quote-panel h2 {font-size:20px;line-height:1.4;font-weight:650;margin:0 0 6px}
+    #quote-panel {padding:20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+    #quote-panel h2 {font-size:20px;line-height:1.4;font-weight:650;margin:0}
     #quote-panel h3 {font-size:15px;font-weight:650;margin:0 0 10px}
     #quote-panel h4 {font-size:14px;font-weight:650;margin:0}
     #quote-panel p {margin:0;line-height:1.75;overflow-wrap:anywhere}
@@ -704,19 +792,47 @@
     #quote-panel textarea {width:100%;font-size:16px;line-height:1.75;resize:vertical;min-height:96px}
     #quote-panel .quote-hint {font-size:12px;color:var(--muted)}
     #quote-panel .quote-input-meta {display:flex;justify-content:space-between;gap:10px;margin-top:6px}
-    #quote-panel .quote-more {border:1px solid var(--line-soft);border-radius:12px;padding:12px}
+    #quote-panel .quote-more,#quote-panel .quote-source details {border:1px solid var(--line-soft);border-radius:12px;padding:12px}
+    #quote-panel .quote-source details {margin-top:8px;color:var(--ink)}
+    #quote-panel .quote-source summary {cursor:pointer}
     #quote-panel .quote-more[open] summary {margin-bottom:14px}
-    #quote-panel .quote-more label:not(:first-child) {margin-top:12px}
+    #quote-panel .quote-field-head {margin:10px 0 6px}
+    #quote-panel .quote-field-head label {margin:0}
+    #quote-panel .quote-input-meta {flex-wrap:wrap;row-gap:2px}
+    #quote-panel .quote-input-meta span:last-child {margin-left:auto;white-space:nowrap}
+    #quote-panel #quote-cloud {margin-bottom:6px}
     #quote-panel .quote-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
     #quote-panel .quote-actions>.btn-primary {flex:1;min-height:44px}
-    #quote-panel .quote-card {display:flex;flex-direction:column;gap:22px;border-top:1px solid var(--line);padding-top:20px}
+    #quote-panel .quote-card {display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--text-secondary)}
+    #quote-panel .quote-jumps {display:flex;flex-wrap:wrap;gap:4px;padding:3px;background:var(--surface-1);border-radius:9px}
+    #quote-panel .quote-jumps button {flex:1 0 auto;min-height:32px;padding:4px 8px;color:var(--accent);font-size:13px;font-weight:500;border-radius:6px;cursor:pointer}
+    #quote-panel .quote-jumps button:hover {background:var(--accent-soft)}
+    #quote-panel .quote-card h3 {margin-bottom:8px;color:var(--ink);scroll-margin-top:14px}
+    #quote-panel .quote-card h3:focus-visible {outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+    #quote-panel .quote-position,#quote-panel .quote-assessment {font-size:13px;color:var(--muted)}
+    #quote-panel .quote-card strong {color:var(--ink);font-weight:600}
+    #quote-panel .quote-assessment {margin-top:4px}
+    #quote-panel .quote-assessment::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--muted);opacity:.8}
+    #quote-panel [data-assessment="supported"]::before {background:var(--accent)}
+    #quote-panel [data-assessment="unsupported"]::before {background:var(--danger);opacity:1}
+    #quote-panel .quote-analysis {margin-top:8px;white-space:pre-wrap;line-height:1.85}
+    #quote-panel .quote-source>p,#quote-panel .quote-questions li {line-height:1.85;overflow-wrap:anywhere}
+    #quote-panel .quote-source>strong+p,#quote-panel .quote-reply-head+.quote-hint {margin-top:4px}
+    #quote-panel .quote-source summary+.quote-hint {margin-top:8px}
+    #quote-panel .quote-source .quote-hint+pre {margin-top:2px}
     #quote-panel .quote-tactic {padding:10px 12px;margin-top:10px;background:var(--surface-3);border-radius:10px}
     #quote-panel blockquote {border-left:2px solid var(--line);padding-left:10px;margin:8px 0 0;white-space:pre-wrap;font-size:13px}
     #quote-panel .quote-source {padding:12px 0;border-bottom:1px solid var(--line-soft)}
-    #quote-panel .quote-source pre {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.8;margin:10px 0}
+    #quote-panel h3+.quote-source {padding-top:0}
+    #quote-panel .quote-source:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+    #quote-panel .reply-sources {margin-top:10px;font-size:12px;color:var(--text-secondary)}
+    #quote-panel .reply-sources summary {cursor:pointer}
+    #quote-panel .reply-source {padding:4px 8px;margin:2px 6px 2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface-1);color:var(--accent);cursor:pointer}
+    #quote-panel .reply-source:hover {background:var(--accent-soft)}
+    #quote-panel .quote-source pre {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.8;margin:10px 0 0}
     #quote-panel .quote-reply {padding:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;margin-top:12px}
     #quote-panel .quote-reply-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
-    #quote-panel .quote-reply-text {white-space:pre-wrap;margin-top:12px;line-height:1.85}
+    #quote-panel .quote-reply-text {white-space:pre-wrap;margin-top:8px;line-height:1.85;padding:10px 12px;border-radius:10px;background:var(--surface-1)}
     #quote-panel .quote-questions {background:var(--accent-soft);padding:14px;border-radius:12px}
     #quote-panel .quote-questions ol {padding-left:20px;margin:8px 0}
     #quote-panel .quote-stale {padding:10px;border-radius:8px;background:var(--surface-3);font-size:12px}
@@ -749,6 +865,35 @@
     @media (hover:hover){.startup-info .startup-refresh:enabled:hover{text-decoration:underline;text-underline-offset:3px}}
     .startup-refresh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .startup-refresh:disabled{opacity:.55;cursor:wait}
+    /* Native select arrow: keep the platform picker; only replace its chevron. */
+    select, select.ui-field {
+      -webkit-appearance:none;
+      -moz-appearance:none;
+      appearance:none;
+      padding-right:30px;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 2.25 6 6.75l4.5-4.5' stroke='%2353625d' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 12px center;
+      background-size:11px 7px;
+    }
+    select:disabled {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 2.25 6 6.75l4.5-4.5' stroke='%2398a39e' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    #review-mark {
+      padding-right:23px;
+      background-position:right 10px center;
+      background-size:9px 6px;
+    }
+    #version-compare select {
+      padding-right:21px;
+      background-position:right 8px center;
+      background-size:9px 6px;
+    }
+      .mask-summary{font-size:12px;line-height:1.7;color:var(--muted);min-width:0;max-width:100%;overflow-wrap:anywhere}
+    .mask-summary summary{cursor:pointer;list-style:revert}
+    .mask-summary .mask-toggle{color:var(--accent);margin-inline-start:6px}
+    .mask-summary[open] summary{margin-bottom:4px}
+    .contract-actions .mask-summary{display:block;flex:1 1 238px}
   </style>
 </head>
 <body>
@@ -756,7 +901,7 @@
   <noscript><div class="boot">此工作台需要启用 JavaScript 才能在本地脱敏与确认。</div></noscript>
   <div id="workspace-app" v-cloak>
   <div id="app" class="shell" :class="{'motion-ready':motionReady,'keyboard-navigation':keyboardNavigation}" @pointerdown.capture="keyboardNavigation=false" @keydown.tab.capture="keyboardNavigation=true">
-    <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span class="brand-glyph">租</span></span><strong>智租博弈</strong><span class="muted">租房合同检查与沟通准备</span></div><div class="topbar-actions"><button id="service-status" type="button" class="service-status" :data-state="health.checking?'checking':health.status" :disabled="health.checking" :title="health.note+' 点击可重新检查。'" :aria-label="healthLabel+'。'+health.note+' 点击重新检查连接。'" @click="checkHealth"><span class="service-status-dot" aria-hidden="true"></span><span role="status" aria-live="polite">{{ healthLabel }}</span></button><details class="startup-info" @keydown.esc="onStartupPanelEsc" @toggle="onStartupPanelToggle"><summary><span>模型与法条库</span><span class="startup-info-arrow" aria-hidden="true"></span></summary><section class="startup-info-panel">
+    <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span class="brand-glyph">租</span></span><strong>智租博弈</strong></div><div class="topbar-actions"><button id="service-status" type="button" class="service-status" :data-state="health.checking?'checking':health.status" :disabled="health.checking" :title="health.note+' 点击可重新检查。'" :aria-label="healthLabel+'。'+health.note+' 点击重新检查连接。'" @click="checkHealth"><span class="service-status-dot" aria-hidden="true"></span><span role="status" aria-live="polite">{{ healthLabel }}</span></button><details class="startup-info" @keydown.esc="onStartupPanelEsc" @toggle="onStartupPanelToggle"><summary><span>模型与法条库</span><span class="startup-info-arrow" aria-hidden="true"></span></summary><section class="startup-info-panel">
       <dl class="startup-rows">
         <div class="startup-row"><dt>本地服务</dt><dd><span class="startup-dot" :data-dot="serviceDotState()"></span><span>{{ healthLabel }}</span></dd></div>
         <div class="startup-row"><dt>隐私规则</dt><dd><span class="startup-dot" :data-dot="privacyDotState()"></span><span>{{ privacyReady ? '已加载，可导入并核对脱敏' : '待加载' }}</span></dd></div>
@@ -769,31 +914,39 @@
       <p class="startup-note">双击 <code>配置模型服务.bat</code> 可设置或更换 Key，保存后重启工作台生效。</p>
       <div class="startup-actions"><button type="button" class="text-btn startup-refresh" :disabled="startup.loading" @click="refreshStartup();checkQuoteApi();checkHealth()">重新检查</button></div>
     </section></details></div></header>
-    <div class="workspace-status"><div><h1>合同工作台</h1><p role="status">{{ phase==='reviewing' ? '正在分析已提交的合同，编辑不会改变本次请求。' : phase==='failed' ? '本次分析未完成，已有内容仍然保留。' : readyReview ? '新分析已完成，可点击查看结果；当前任务仍然保留。' : results.length ? '选择一条提醒，查看原因和沟通建议。' : '粘贴合同，检查隐私后开始分析。' }}</p></div><button v-if="readyReview" id="view-ready-review" class="btn review-ready" type="button" @click="selectReview(readyReview.id)">新分析已就绪 · 查看结果 →</button><nav class="pane-switcher" aria-label="工作区面板"><button type="button" @click="setActivePane('risk')" :aria-pressed="activePane==='risk'" aria-controls="risk-navigation">合同提醒{{ results.length?' · '+totalRisks:'' }}</button><button type="button" @click="setActivePane('contract')" :aria-pressed="activePane==='contract'" aria-controls="dossier">合同</button><button type="button" @click="setActivePane('task')" :aria-pressed="activePane==='task'" aria-controls="task-panel">沟通工具</button></nav></div>
+    <div class="workspace-status"><div><h1>合同工作台</h1><p role="status" v-show="phase==='reviewing'||phase==='failed'">{{ phase==='reviewing' ? '正在分析，后续编辑不影响本次结果。' : phase==='failed' ? '分析未完成，内容已保留。' : '' }}</p></div><button v-if="readyReview" id="view-ready-review" class="btn review-ready" type="button" @click="selectReview(readyReview.id)">新分析已就绪 · 查看结果 →</button><nav class="pane-switcher" aria-label="工作区面板"><button type="button" @click="setActivePane('risk')" :aria-pressed="activePane==='risk'" aria-controls="risk-navigation">合同提醒{{ results.length?' · '+totalRisks:'' }}</button><button type="button" @click="setActivePane('contract')" :aria-pressed="activePane==='contract'" aria-controls="dossier">合同</button><button type="button" @click="setActivePane('task')" :aria-pressed="activePane==='task'" aria-controls="task-panel">{{ selectedClause ? '解读与沟通' : '沟通工具' }}</button></nav></div>
     <main id="workspace" class="workspace workspace-grid" :data-focus="selectedClauseId || undefined" :data-active-pane="activePane" :class="{'is-reviewing':phase==='reviewing','has-results':results.length, 'has-task':taskPanel!=='explanation'}" @keydown.esc="exitFocus">
       <aside id="risk-navigation" data-pane="risk" class="panel risk-navigation ui-surface min-w-0" aria-label="合同提醒">
-        <h2>合同提醒</h2>
+        <h2>合同提醒<button id="open-checklist" v-if="results.length" type="button" class="text-btn" aria-haspopup="dialog" :disabled="!privacyReady" @click="openChecklist">清单</button></h2>
+        <div id="review-tally" role="status" aria-label="当前分析全部风险的处理状态">
+          <span v-for="entry in reviewTally" :key="entry.label">{{entry.label}} {{entry.count}}</span>
+          <span v-if="!reviewTally.length">待处理 0</span>
+        </div>
         <div v-if="results.length" id="risk-counts" class="risk-counts ui-num" role="group" aria-label="按风险等级筛选条款"><button type="button" class="risk-filter" data-risk-filter="ALL" :aria-pressed="activeRiskFilter==='ALL'" aria-controls="risk-items" :aria-label="'显示全部 '+results.length+' 条，待关注 '+totalRisks+' 项'" title="显示全部条款（含说明）" @click="toggleRiskFilter('ALL')">待关注 {{ totalRisks }}</button><button v-for="filter in riskFilters" :key="filter.value" type="button" class="risk-filter" :data-risk-filter="filter.value" :aria-pressed="activeRiskFilter===filter.value" aria-controls="risk-items" :aria-label="filter.name+' '+riskCounts[filter.value]+' 项，点击筛选，再次点击恢复全部'" @click="toggleRiskFilter(filter.value)">{{ filter.label }} {{ riskCounts[filter.value] }}</button></div>
         <p v-if="selectionOutsideFilter" class="risk-filter-context" role="status">当前条款不在筛选结果中，解读仍保留。</p>
         <p v-if="!results.length" class="muted">分析后，这里列出需要关注的条款。</p>
         <div id="risk-items" class="risk-items" tabindex="0" role="region" aria-label="风险条款列表"><button v-for="item in filteredResults" :key="reviewVersionId+item.clause_id" class="risk-select w-full text-left" :class="{selected:selectedClauseId===item.clause_id}" :data-clause="item.clause_id" @click="selectClause(item.clause_id)" :aria-pressed="selectedClauseId===item.clause_id">
-          <span class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
-            <span class="risk-id font-mono text-xs tabular-nums">{{ item.clause_id }}</span><span class="risk-level" :class="'level-'+item.risk_level">{{ riskLabels[item.risk_level] }}</span>
-            <span class="annotation-summary col-span-2 line-clamp-3 [overflow-wrap:anywhere] text-sm leading-6">{{ item.original_clause }}</span>
-            <small v-if="!allMatches[item.clause_id]?.length" class="col-span-2">未找到对应位置，请人工核对</small>
+          <span class="risk-heading">
+            <strong>{{ riskTopic(item.original_clause) }}</strong>
+            <span v-if="item.risk_level!=='NONE'" class="review-mark" :data-mark="reviewMark(item)">{{reviewMark(item)}}</span>
+            <span class="risk-level" :class="'level-'+item.risk_level">{{ riskLabels[item.risk_level] }}</span>
           </span>
-        </button><div v-if="results.length&&!filteredResults.length" class="risk-filter-empty" role="status"><p>当前没有{{ riskFilters.find(filter=>filter.value===activeRiskFilter)?.name || '匹配' }}条款。</p><button type="button" class="text-btn" @click="toggleRiskFilter('ALL')">显示全部条款</button></div></div><p class="practice-note">未标出风险不代表合同没有问题。</p>
+          <span class="annotation-summary line-clamp-3"><span class="risk-id font-mono">{{ item.clause_id }}</span>{{ item.original_clause }}</span>
+          <small v-if="!allMatches[item.clause_id]?.length" class="risk-location-note">未找到对应位置，请人工核对</small>
+        </button><div v-if="results.length&&!filteredResults.length" class="risk-filter-empty" role="status"><p>当前没有{{ riskFilters.find(filter=>filter.value===activeRiskFilter)?.name || '匹配' }}条款。</p><button type="button" class="text-btn" @click="toggleRiskFilter('ALL')">显示全部条款</button></div></div><p v-if="results.length && !totalRisks" class="practice-note">未标出风险不代表合同没有问题。</p>
       </aside>
       <section id="dossier" data-pane="contract" class="dossier ui-surface min-w-0" aria-labelledby="contract-title">
         <div class="panel-head contract-input-head">
-          <div class="dossier-heading"><span class="dossier-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="dossier-heading-copy"><h2 id="contract-title" tabindex="-1">{{ editing?'合同输入':'合同' }}</h2><p v-if="editing">粘贴或编辑合同，核对隐私后再开始分析。</p></div></div>
-          <div class="dossier-head-actions"><select v-if="successfulReviews.length" class="ui-field ui-num" aria-label="查看分析版本" :value="reviewVersionId" @change="selectReview($event.target.value)"><option v-if="!reviewVersionId" value="" disabled>分析结果待查看</option><option v-for="(version,index) in successfulReviews" :key="version.id" :value="version.id">第 {{ index+1 }} 次分析</option></select><button id="upload-contract" v-show="editing" type="button" class="btn" :disabled="!privacyReady||contractComposing||contractImport.state==='loading'||contractImport.state==='applying'" @click="chooseContractFile"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>上传合同 (Word/PDF)</button><input id="contract-file" type="file" hidden accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" @change="contractFileChosen"><button id="load-sample" v-show="editing" type="button" class="btn" @click="loadSample"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>使用示例合同</button><button id="edit-contract" v-show="!editing" class="text-btn" @click="editContract">修改合同</button><button v-if="submittedText" v-show="editing" class="text-btn" @click="editing=false">查看分析原文</button></div>
+          <div class="dossier-heading"><span class="dossier-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="dossier-heading-copy"><h2 id="contract-title" tabindex="-1">{{ editing?'合同输入':'合同' }}</h2></div></div>
+          <div class="dossier-head-actions"><select v-if="successfulReviews.length" class="ui-field ui-num" aria-label="查看分析版本" :value="reviewVersionId" @change="selectReview($event.target.value)"><option v-if="!reviewVersionId" value="" disabled>分析结果待查看</option><option v-for="(version,index) in successfulReviews" :key="version.id" :value="version.id">第 {{ index+1 }} 次分析</option></select>
+            <button v-if="successfulReviews.length>=2&&!editing" id="open-comparison" class="text-btn" type="button" aria-haspopup="dialog" @click="openComparison">对比版本</button>
+            <button id="upload-contract" v-show="editing" type="button" class="btn" :disabled="!privacyReady||contractComposing||contractImport.state==='loading'||contractImport.state==='applying'" @click="chooseContractFile"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>上传合同 (Word/PDF)</button><input id="contract-file" type="file" hidden accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" @change="contractFileChosen"><button id="load-sample" v-show="editing" type="button" class="btn" @click="loadSample"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>使用示例合同</button><button id="edit-contract" v-show="!editing" class="text-btn" @click="editContract">修改合同</button><button v-if="submittedText" v-show="editing" class="text-btn" @click="editing=false">查看分析原文</button></div>
         </div>
         <div id="contract-scroll" class="dossier-body" tabindex="0" role="region" aria-label="合同内容，可在面板内滚动">
-          <p v-if="oldVersion" class="notice notice-warn">当前编辑内容与分析版本不同。下方结果和沟通草稿仍属于已提交的旧版合同。</p>
+          <p v-if="oldVersion" class="notice notice-warn">合同已修改，审查结果和草稿仍基于旧版。</p>
           <div v-show="editing" :inert="!editing" class="contract-editor">
             <div class="contract-editor-surface" :class="{'is-file-hover':contractImport.dragDepth>0}" :aria-busy="contractImport.state==='loading'||contractImport.state==='applying'" @dragenter="contractDragEnter" @dragover="contractDragOver" @dragleave="contractDragLeave" @drop="contractFileDrop">
-              <div class="contract-editor-caption"><label for="contract-input">合同正文 · 可编辑</label></div>
+              <div class="contract-editor-caption"><label for="contract-input">合同正文</label></div>
               <textarea class="ui-field w-full resize-y px-4 py-3 text-base leading-[1.85]" id="contract-input" :value="rawText" @input="contractInput" @paste="queueMask(true)" @compositionstart="contractComposing=true" @compositionend="finishContractComposition" rows="12" spellcheck="false" placeholder="在此粘贴合同全文，或拖入 Word / PDF…" aria-describedby="input-hint contract-count import-status" :aria-invalid="charCount(rawText)>5000?'true':undefined"></textarea>
               <div class="contract-editor-meta"><span id="import-status" class="import-status" role="status" aria-live="polite"><span v-if="contractImport.state==='loading'" class="import-spinner" aria-hidden="true"></span>{{contractImport.notice}}<button v-if="contractImport.state==='loading'" type="button" class="text-btn" @click="cancelContractImport">取消</button></span><span id="contract-count" class="contract-counter" :class="{'is-over-limit':overImportLimit}">{{ charCount(rawText) }} / 5000 字</span></div>
               <div v-if="contractImport.dragDepth>0" class="contract-drop-hint" aria-hidden="true">释放以导入 Word / PDF · 单个文件 ≤10 MiB</div>
@@ -803,17 +956,28 @@
             <p v-if="contractImport.warnings.length" class="import-warning" role="status">{{contractImport.warnings.join(' ')}}</p>
             <p v-if="overImportLimit" id="import-over-limit" class="import-warning" role="status">超出分析上限 {{(charCount(rawText)-5000).toLocaleString('zh-CN')}} 字，请手动删减后再分析。</p>
             <p v-if="rawText.trim()&&charCount(rawText)<10" id="import-too-short" class="import-warning" role="status">正文不足 10 字，请补充合同内容后再分析。</p>
-            <p id="input-hint" class="contract-privacy"><span>号码自动在本机遮蔽；姓名、详细地址不会自动识别，请自行检查。</span><span>点击分析后，当前脱敏正文才会提交云端模型。</span></p>
-            <div class="contract-actions"><p v-if="privacyNotice" role="status" class="contract-status"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 4.5v.2"/></svg><span>{{ privacyNotice }}</span></p><button id="analyze-contract" class="btn btn-primary" @click="submitAnalysis" :disabled="!privacyReady || !validText(rawText) || importBlocksAnalysis || contractComposing || contractRevealing || (phase==='reviewing' && rawText===pendingReviewText)">{{ oldVersion ? '分析修改后的合同' : '开始分析' }}</button></div>
+            <p id="input-hint" class="contract-privacy"><span>本机按规则遮蔽手机号、身份证号、姓名和详细地址，可能遗漏，请核对正文。</span><span>点击分析才会将当前脱敏正文提交云端。</span></p>
+            <div class="contract-actions"><mask-summary class="contract-status" :counts="maskCounts"></mask-summary><button id="analyze-contract" class="btn btn-primary" @click="submitAnalysis" :disabled="!privacyReady || !validText(rawText) || importBlocksAnalysis || contractComposing || contractRevealing || (phase==='reviewing' && rawText===pendingReviewText)">{{ oldVersion ? '分析修改后的合同' : '开始分析' }}</button></div>
           </div>
-          <p v-if="!privacyReady" class="notice notice-warn" role="status">{{negotiationApi.checking?'正在加载隐私规则，暂不上传内容。':'隐私规则未就绪或已更新，请重新检查服务或刷新页面。'}}<button class="text-btn" @click="checkNegotiationApi" :disabled="negotiationApi.checking">重新检查服务</button></p><p v-if="inputError" role="alert" class="notice notice-error">{{ inputError }}</p><p v-if="reviewError" role="alert" class="notice notice-error">{{ reviewError }}</p><div v-if="phase==='reviewing'" class="analysis-wait"><p role="status"><span class="wait-beacon" aria-hidden="true"></span>{{ reviewStageText }} · 已用时 {{ reviewElapsed }} 秒</p><ol class="review-live-steps" aria-label="真实审查阶段"><li :data-state="reviewStepState('input')"><span>合同与隐私检查</span><small>{{ currentReviewProgress.inputChecked?'已完成':'进行中' }}</small></li><li :data-state="reviewStepState('configuration')"><span>模型服务配置</span><small>{{ currentReviewProgress.configurationCompleted?'已完成':currentReviewProgress.inputChecked?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('retrieval')"><span>法条检索</span><small>{{ currentReviewProgress.retrievalCompleted?'已召回 '+currentReviewProgress.candidateIds.length+' 条':currentReviewProgress.configurationCompleted?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('model')"><span>AI 审查与质量校验</span><small>{{ reviewModelText }}</small></li><li :data-state="reviewStepState('final')"><span>完整审查结果</span><small>{{ currentReviewProgress.terminal==='done'?'已完成':'等待完整校验' }}</small></li></ol><p class="practice-note">阶段来自后端真实事件；完整 Critic 通过前不展示风险结论。</p><div class="risk-skeleton" aria-hidden="true"><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span></div><details v-if="currentReviewProgress.candidateIds.length" class="review-candidates"><summary>本次召回 {{ currentReviewProgress.candidateIds.length }} 条候选法条 · 点击展开或收起</summary><p class="practice-note">候选依据仅供查阅，不代表最终引用或法律结论。</p><law-evidence :ids="currentReviewProgress.candidateIds" :evidence="currentReviewProgress.candidateEvidence"></law-evidence></details></div>
-          <div v-show="!editing" :inert="editing"><p class="practice-note">{{ results.length ? '本次分析使用的合同 · '+totalRisks+' 项待关注风险' : phase==='reviewing' ? '正在分析这份合同，风险结果尚未就绪。' : '合同原文 · 尚未选择分析结果' }}</p><div v-if="selectedClause" id="location-notice" class="ui-num"><span v-if="clauseMatches.length">原句位置 {{ activeMatch+1 }} / {{ clauseMatches.length }}</span><span v-else>未找到对应原句，请人工核对。</span><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(-1)">上一处</button><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(1)">下一处</button></div><div id="submitted-document" class="manuscript" aria-label="本次分析使用的合同"><p v-for="(row,index) in documentParts" :key="row.start" class="document-paragraph whitespace-pre-wrap [overflow-wrap:anywhere] text-base leading-[1.85]" :data-start="row.start"><template v-for="part in row.parts" :key="part.start"><mark v-if="part.clauses.length" :id="'source-'+part.start" :data-start="part.start" :data-end="part.end" :data-clauses="part.clauses.join(' ')" :class="{current:part.current,'source-arrived':part.current && sourceArrived,'source-high':part.clauses.some(id=>results.find(item=>item.clause_id===id)?.risk_level==='HIGH'),'source-neutral':part.clauses.every(id=>results.find(item=>item.clause_id===id)?.risk_level==='NONE')}" role="button" tabindex="0" @click="selectSource(part)" @keydown.enter.prevent="selectSource(part)" @keydown.space.prevent="selectSource(part)">{{ part.text }}</mark><span v-else>{{ part.text }}</span></template></p></div></div>
-        </div><p class="scope-note">依据范围：《民法典》租赁合同第 703–734 条。范围外问题需补充依据。</p>
+          <p v-if="!privacyReady" class="notice notice-warn" role="status">{{privacyIncompatible?'隐私引擎不兼容，请升级网页与服务后重新检查。':negotiationApi.checking?'正在加载隐私规则，暂不上传内容。':'隐私规则未就绪或已更新，请重新检查服务或刷新页面。'}}<button class="text-btn" @click="checkNegotiationApi" :disabled="negotiationApi.checking">重新检查服务</button></p><p v-if="inputError" role="alert" class="notice notice-error">{{ inputError }}</p><p v-if="reviewError" role="alert" class="notice notice-error">{{ reviewError }}</p><div v-if="phase==='reviewing'" class="analysis-wait">
+            <p class="review-snapshot" role="status">正在审查本次提交的新版本。<template v-if="displayedReviewNumber">{{ editing ? '当前结果来自' : '当前正文和结果来自' }}第 {{ displayedReviewNumber }} 次分析。</template><template v-else-if="editing">后续编辑不影响本次提交。</template></p>
+            <p role="status"><span class="wait-beacon" aria-hidden="true"></span>{{ reviewStageText }} · 已用时 {{ reviewElapsed }} 秒</p>
+            <p v-if="currentReviewProgress.stage==='reasoning_started' && reviewElapsed-currentReviewProgress.reasoningStart>=15" class="practice-note review-reasoning-hint">模型仍在分析合同，完整结果将在原句与依据校验通过后展示。</p>
+            <ol class="review-live-steps" aria-label="真实审查阶段"><li :data-state="reviewStepState('input')"><span>合同与隐私检查</span><small>{{ currentReviewProgress.inputChecked?'已完成':'进行中' }}</small></li><li :data-state="reviewStepState('configuration')"><span>模型服务配置</span><small>{{ currentReviewProgress.configurationCompleted?'已完成':currentReviewProgress.inputChecked?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('retrieval')"><span>法条检索</span><small>{{ currentReviewProgress.retrievalCompleted?'已召回 '+currentReviewProgress.candidateIds.length+' 条':currentReviewProgress.configurationCompleted?'进行中':'等待' }}</small></li><li :data-state="reviewStepState('model')"><span>AI 审查与质量校验</span><small>{{ reviewModelText }}</small></li><li :data-state="reviewStepState('final')"><span>完整审查结果</span><small>{{ currentReviewProgress.terminal==='done'?'已完成':'等待完整校验' }}</small></li></ol><div class="risk-skeleton" aria-hidden="true"><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span><span class="skeleton-bar ui-skeleton"></span></div><details v-if="currentReviewProgress.candidateIds.length" class="review-candidates"><summary>本次召回 {{ currentReviewProgress.candidateIds.length }} 条候选法条</summary><p class="practice-note">候选法条不代表最终引用。</p><law-evidence :ids="currentReviewProgress.candidateIds" :evidence="currentReviewProgress.candidateEvidence"></law-evidence></details></div>
+          <div v-show="!editing" :inert="editing"><p class="practice-note">{{ reviewVersionId ? '本次分析使用的合同 · '+totalRisks+' 项待关注风险' : phase==='reviewing' ? '正在分析这份合同，风险结果尚未就绪。' : '合同原文 · 尚未选择分析结果' }}</p><div v-if="selectedClause && clauseMatches.length !== 1" id="location-notice" class="ui-num"><span v-if="clauseMatches.length">原句位置 {{ activeMatch+1 }} / {{ clauseMatches.length }}</span><span v-else>未找到对应原句，请人工核对。</span><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(-1)">上一处</button><button v-if="clauseMatches.length>1" class="text-btn" @click="moveMatch(1)">下一处</button></div><div id="submitted-document" class="manuscript" aria-label="本次分析使用的合同"><p v-for="(row,index) in documentParts" :key="row.start" class="document-paragraph whitespace-pre-wrap [overflow-wrap:anywhere] text-base leading-[1.85]" :data-start="row.start"><template v-for="part in row.parts" :key="part.start"><mark v-if="part.clauses.length" :id="'source-'+part.start" :data-start="part.start" :data-end="part.end" :data-clauses="part.clauses.join(' ')" :class="{current:part.current,'source-arrived':part.current && sourceArrived,'source-high':part.clauses.some(id=>results.find(item=>item.clause_id===id)?.risk_level==='HIGH'),'source-neutral':part.clauses.every(id=>results.find(item=>item.clause_id===id)?.risk_level==='NONE')}" role="button" tabindex="0" @click="selectSource(part)" @keydown.enter.prevent="selectSource(part)" @keydown.space.prevent="selectSource(part)">{{ part.text }}</mark><span v-else>{{ part.text }}</span></template></p></div></div>
+        </div><p class="scope-note">《民法典》租赁合同第 703–734 条 · 范围外需补充依据</p>
       </section>
       <aside id="task-panel" data-pane="task" class="panel task-panel ui-surface min-w-0" tabindex="0" aria-label="沟通工具与条款解读，可在面板内滚动">
         <section id="quote-clause-context" class="task-explanation" v-if="selectedClause" aria-labelledby="clause-title">
           <div class="task-title-row"><h2 id="clause-title">条款解读</h2><span class="clause-token">{{selectedClause.clause_id}}</span></div>
-          <p id="clause-explanation" class="practice-copy" :class="{'content-arrive':taskArrived}">{{selectedClause.explanation}}</p>
+          <div id="clause-explanation" class="practice-copy" :class="{'content-arrive':taskArrived}">
+            <p v-for="(part,index) in explanationParts" :key="index"><strong v-if="part.focus">{{part.focus}}</strong>{{part.body}}</p>
+          </div>
+          <label v-if="selectedClause.risk_level!=='NONE'" class="mark-editor">我的处理状态
+            <select id="review-mark" class="ui-field" :value="reviewMark(selectedClause)" @change="setReviewMark($event.target.value)">
+              <option v-for="mark in reviewMarks" :key="mark" :value="mark">{{mark}}</option>
+            </select>
+          </label>
           <details id="negotiation-advice"><summary id="advice-summary">协商建议</summary><div class="advice-card"><p id="clause-advice">{{selectedClause.negotiation_tip}}</p><div class="advice-card-meta"><span>对应条款</span><span id="advice-clause">{{selectedClause.clause_id}}</span></div></div></details>
           <details><summary>查看法律依据</summary><law-evidence :ids="selectedClause.evidence_ids" :evidence="evidenceById"></law-evidence></details>
         </section>
@@ -822,52 +986,94 @@
           <button id="mode-reactive" type="button" :aria-pressed="toolMode==='reactive'" aria-controls="quote-panel" @click="setToolMode('reactive')" :disabled="composing||quote.composing">回复分析</button>
         </div>
         <section id="proactive-panel" v-show="toolMode==='proactive'" :inert="toolMode!=='proactive'" :aria-hidden="toolMode!=='proactive'" aria-labelledby="proactive-title" :aria-busy="proposal.pending">
-          <header><h2 id="proactive-title" class="assistant-title"><svg class="assistant-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M9 3h6M4 12H2m20 0h-2"/><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M9 15h6"/><circle cx="8.5" cy="11" r=".6"/><circle cx="15.5" cy="11" r=".6"/></svg>表达助手</h2><p class="tool-hint">说明沟通诉求，结合已检查的合同生成沟通草稿。</p></header>
-          <div v-if="!reviewContextId" id="proposal-context-required" class="tool-context" role="status"><p>先完成合同检查，再选择要沟通的条款。</p><button id="proposal-check-contract" type="button" class="text-btn" @click="returnToDossier">去检查合同 →</button></div>
-          <div v-else class="tool-context"><label for="proposal-clause">关联条款</label><select id="proposal-clause" class="ui-field w-full" :value="selectedClauseId||''" @change="selectProposalClause($event.target.value)" :disabled="composing"><option value="" disabled>选择条款</option><option v-for="item in results" :key="item.clause_id" :value="item.clause_id">{{item.clause_id}}</option></select><label for="scenario-select">沟通方向</label><select id="scenario-select" class="ui-field w-full" :value="scenarioChosen?negotiation.scenario:''" @change="selectScenario($event.target.value)" :disabled="composing||!selectedClause" aria-describedby="proposal-direction-guidance"><option value="" disabled>选择沟通方向</option><option v-for="direction in communicationDirections" :key="direction.value" :value="direction.value">{{direction.label}}</option></select><p id="proposal-direction-guidance" class="tool-hint"><span v-if="clauseRecordSource==='recommended'">已根据当前条款推荐，可更换。 </span>{{directionGuidance}}</p><p v-if="oldVersion" class="tool-hint">以下草稿仍依据上一次检查的合同；编辑后的内容需重新检查。</p></div>
+          <header class="draft-heading"><h2 id="proactive-title" class="assistant-title"><svg class="assistant-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M9 3h6M4 12H2m20 0h-2"/><rect x="4" y="6" width="16" height="14" rx="4"/><path d="M9 15h6"/><circle cx="8.5" cy="11" r=".6"/><circle cx="15.5" cy="11" r=".6"/></svg>表达助手</h2><span class="assistant-boundary">云端模型生成</span></header>
+          <div v-if="!reviewContextId" id="proposal-context-required" class="tool-context" role="status"><p>{{ results.length ? '请重新检查合同以启用草拟。' : '先检查合同，再选择想协商的条款。' }}</p><button id="proposal-check-contract" type="button" class="text-btn" @click="returnToDossier">去检查合同 →</button></div>
+          <div v-else class="tool-context"><label for="proposal-clause">关联条款</label><select id="proposal-clause" class="ui-field w-full" :value="selectedClauseId||''" @change="selectProposalClause($event.target.value)" :disabled="composing"><option value="" disabled>选择条款</option><option v-for="item in results" :key="item.clause_id" :value="item.clause_id">{{item.clause_id}}</option></select><div v-show="selectedClause" class="direction-heading"><label for="scenario-select">沟通方向</label> <span v-if="clauseRecordSource==='recommended'" id="proposal-direction-guidance" class="direction-tag">推荐</span></div><select v-show="selectedClause" id="scenario-select" class="ui-field w-full" :value="scenarioChosen?negotiation.scenario:''" @change="selectScenario($event.target.value)" :disabled="composing||!selectedClause" :aria-describedby="clauseRecordSource==='recommended'?'proposal-direction-guidance':undefined"><option value="" disabled>选择沟通方向</option><option v-for="direction in communicationDirections" :key="direction.value" :value="direction.value">{{direction.label}}</option></select><p v-if="oldVersion" class="tool-hint">草稿依据旧版合同，请重新检查。</p></div>
+          <p v-if="!reviewContextId||!selectedClause" class="draft-alternative">已收到房东消息？<button type="button" class="text-btn" @click="openQuoteWorkbench" :disabled="composing||quote.composing">去分析房东消息 →</button></p>
           <section id="proposal-tool" class="proposal-tool" aria-label="表达助手输入">
-            <p class="practice-note assistant-boundary">云端模型生成 · 供沟通参考。</p>
-            <div class="proposal-goal-heading"><label for="proposal-goal">本次协商目标</label><small>可随时补充或修改</small></div>
-            <textarea class="ui-field w-full resize-y rounded-[10px] px-4 py-3 text-base leading-7" id="proposal-goal"  :value="proposal.goal" @input="changeGoal($event.target.value)" @compositionstart="beginComposition" @compositionend="endComposition" rows="4" v-code-point-limit="2000" autocomplete="off" spellcheck="false" :placeholder="directionGoalHint" :disabled="!reviewContextId||!selectedClause"></textarea>
-            <fieldset class="expression-styles"><legend>表达风格</legend><div class="expression-style-options"><label v-for="style in expressionStyles" :key="style.value" class="expression-style-choice"><input type="radio" name="expression-style" :id="'expression-style-'+style.value" :value="style.value" :checked="proposal.expressionStyle===style.value" @change="changeExpressionStyle(style.value)" :disabled="composing"><span>{{style.label}}</span></label></div></fieldset>
-            <p class="practice-note privacy-hint">号码自动在本机遮蔽；姓名、详细地址不会自动识别，请自行检查。</p>
-            <p v-if="proposal.notice && !proposal.pending && proposal.notice!=='沟通草稿已就绪，可核对后复制或补充信息更新。'" id="proposal-status" class="practice-note" role="status">{{ proposal.notice }}</p>
+            <div class="proposal-goal-heading"><label for="proposal-goal">本次协商目标</label></div>
+            <textarea class="ui-field w-full resize-y rounded-[10px] px-4 py-3 text-base leading-7" id="proposal-goal"  :value="proposal.goal" @input="changeGoal($event.target.value)" @compositionstart="beginComposition" @compositionend="endComposition" :rows="reviewContextId&&selectedClause?4:1" autocomplete="off" spellcheck="false" :placeholder="reviewContextId&&selectedClause?directionGoalHint:'选择条款后填写协商目标'" :disabled="!reviewContextId||!selectedClause"></textarea>
+            <fieldset v-show="reviewContextId&&selectedClause" class="expression-styles"><legend>表达风格</legend><div class="expression-style-options"><label v-for="style in expressionStyles" :key="style.value" class="expression-style-choice"><input type="radio" name="expression-style" :id="'expression-style-'+style.value" :value="style.value" :checked="proposal.expressionStyle===style.value" @change="changeExpressionStyle(style.value)" :disabled="composing"><span>{{style.label}}</span></label></div></fieldset>
+            <p class="practice-note privacy-hint">本机按规则遮蔽手机号、身份证号、姓名和详细地址，可能遗漏，请核对正文。</p>
+            <mask-summary :counts="proposal.maskCounts"></mask-summary>
+            <p v-if="proposal.notice && !proposal.pending" id="proposal-status" class="practice-note" role="status">{{ proposal.notice }}</p>
             <p v-if="proposal.error" id="proposal-error" class="notice notice-warn" role="alert">{{ proposal.error }}</p>
-            <p v-if="proposal.result && !proposal.pending" class="proposal-ready" role="status"><button type="button" class="text-btn proposal-preview-link" @click="viewProposalDraft">{{proposal.notice==='沟通草稿已就绪，可核对后复制或补充信息更新。'?'参考稿已就绪 · 查看沟通草稿 ↓':'查看沟通草稿 ↓'}}</button></p>
-            <div v-if="proposal.answers.length" id="proposal-answers" class="supplement-help" aria-labelledby="supplement-heading"><h4 id="supplement-heading" class="supplement-title">补充信息<span v-if="groupedAnswers[0].items.length" class="ui-num">选填 · {{groupedAnswers[0].items.length}} 项</span></h4><p v-if="groupedAnswers[0].items.length" id="supplement-hint" class="supplement-intro">补充后可更新草稿，也可以直接使用当前版本。</p>
-            <p v-if="!groupedAnswers[0].items.length" class="practice-note">当前草稿没有新的补充问题，可以直接使用。</p>
+            <p v-if="proposal.result && !proposal.pending" class="proposal-ready" role="status"><button type="button" class="text-btn proposal-preview-link" @click="viewProposalDraft">{{proposal.stale ? '查看旧稿 ↓' : proposal.error ? '查看保留的草稿 ↓' : '草稿已就绪 · 查看 ↓'}}</button></p>
+            <div v-if="proposal.answers.length" id="proposal-answers" class="supplement-help" aria-labelledby="supplement-heading"><h4 id="supplement-heading" class="supplement-title">补充信息<span v-if="groupedAnswers[0].items.length" class="ui-num">选填 · {{groupedAnswers[0].items.length}} 项</span></h4>
             <template v-for="group in groupedAnswers" :key="group.kind"><component v-if="group.items.length" :is="group.retained?'details':'section'" :id="group.retained?'retained-answers':'current-answers'" :class="{'retained-answers':group.retained,'current-answers':!group.retained}" :open="group.retained && (proposal.retainedExpanded||retainedNeedsReview)" @toggle="toggleRetainedGroup($event)">
-              <summary v-if="group.retained" class="supplement-title">{{ group.label }}<span class="ui-num">{{ group.items.length }} 项 · 可修改</span></summary>
-              <p v-if="group.retained && retainedNeedsReview" class="practice-note notice-warn" role="status">字数超限，已展开保留的回答，请结合下方字数提示精简。</p>
-              <div v-for="answer in group.items" :key="answer.question_id" class="answer-item"><div class="answer-heading"><label :for="!group.retained||proposal.editingAnswerId===answer.question_id||retainedNeedsReview ? 'answer-'+answer.question_id : undefined">{{ answer.question }}</label><button v-if="group.retained" type="button" class="text-btn answer-edit" :aria-expanded="proposal.editingAnswerId===answer.question_id||retainedNeedsReview" :aria-controls="'answer-editor-'+answer.question_id" @click="editRetainedAnswer(answer.question_id)">{{ proposal.editingAnswerId===answer.question_id?'完成修改':'修改' }}</button></div><p v-if="group.retained && proposal.editingAnswerId!==answer.question_id && !retainedNeedsReview" class="answer-excerpt"><span class="answer-excerpt-label">你的回答</span><span class="answer-excerpt-text">{{ answerExcerpt(answer.text) }}</span></p><div class="answer-field" :id="'answer-editor-'+answer.question_id" v-show="!group.retained||proposal.editingAnswerId===answer.question_id||retainedNeedsReview"><textarea class="ui-field w-full resize-y rounded-[10px] px-4 py-3 text-base leading-7" :aria-describedby="'answer-count-'+answer.question_id" :id="'answer-'+answer.question_id" :value="answer.text" @input="changeAnswer(answer.question_id,$event.target.value)" @blur="finishAnswerEdit(answer.question_id,$event)" @compositionstart="beginComposition" @compositionend="endAnswerComposition(answer.question_id,$event)" rows="2" v-code-point-limit="2000" placeholder="填写已知信息；不确定可留空"></textarea><p :id="'answer-count-'+answer.question_id" class="answer-count ui-num" title="按字符计数，包含空格和换行。" :class="{'notice-warn':charCount(answer.text)>1000}">{{charCount(answer.text)}} / 1000 字符<span v-if="charCount(answer.text)>1000"> · 请删减 {{charCount(answer.text)-1000}} 字符</span></p></div></div>
+              <summary v-if="group.retained" class="supplement-title">{{ group.label }}<span class="ui-num">{{ group.items.length }} 项</span></summary>
+              <div v-for="answer in group.items" :key="answer.question_id" class="answer-item"><div class="answer-heading"><label :for="!group.retained||proposal.editingAnswerId===answer.question_id||retainedNeedsReview ? 'answer-'+answer.question_id : undefined">{{ answer.question }}</label><button v-if="group.retained" type="button" class="text-btn answer-edit" :aria-expanded="proposal.editingAnswerId===answer.question_id||retainedNeedsReview" :aria-controls="'answer-editor-'+answer.question_id" @click="editRetainedAnswer(answer.question_id)">{{ proposal.editingAnswerId===answer.question_id?'完成修改':'修改' }}</button></div><p v-if="group.retained && proposal.editingAnswerId!==answer.question_id && !retainedNeedsReview" class="answer-excerpt"><span class="answer-excerpt-label">你的回答</span><span class="answer-excerpt-text">{{ answerExcerpt(answer.text) }}</span></p><div class="answer-field" :id="'answer-editor-'+answer.question_id" v-show="!group.retained||proposal.editingAnswerId===answer.question_id||retainedNeedsReview"><textarea class="ui-field w-full resize-y rounded-[10px] px-4 py-3 text-base leading-7" :aria-describedby="'answer-count-'+answer.question_id" :id="'answer-'+answer.question_id" :value="answer.text" @input="changeAnswer(answer.question_id,$event.target.value)" @blur="finishAnswerEdit(answer.question_id,$event)" @compositionstart="beginComposition" @compositionend="endAnswerComposition(answer.question_id,$event)" rows="2" placeholder="填写已知信息；不确定可留空"></textarea><p :id="'answer-count-'+answer.question_id" class="answer-count ui-num" title="按字符计数，包含空格和换行。" :class="{'notice-warn':charCount(answer.text)>1000}">{{charCount(answer.text)}} / 1000 字符</p></div></div>
             </component></template></div>
             <div class="proposal-controls proposal-submit-row flex flex-wrap items-center gap-2">
               <button id="generate-proposal" class="btn" type="button" @click="generateProposal" :disabled="!canGenerateProposal" aria-describedby="proposal-generate-readiness">{{ proposal.pending ? '生成中…' : proposal.request ? '重试同一草稿请求' : proposal.result ? '检查并更新参考稿' : '生成沟通草稿' }}</button>
               <button v-if="proposal.result" id="supplement-goal" type="button" class="text-btn" @click="supplementGoal">修改目标 ↑</button>
-              <p id="proposal-generate-readiness" class="practice-note proposal-action-reason" :class="{'notice-warn':!proposal.pending && !proposalActionState.allowed,'is-ready':proposalActionState.allowed}" role="status"><template v-if="proposal.pending"><span class="proposal-wait-text">正在生成参考稿</span><span class="proposal-wait-time" role="timer" aria-live="off"> · 已用时 {{ proposalElapsed }} 秒</span><span v-if="proposal.result"> · 旧稿已保留</span></template><template v-else><span id="proposal-budget" v-show="proposalActionState.allowed" class="ui-num proposal-budget-count" title="协商目标和所有补充回答共用2000字符额度">合计 {{ proposalBudget }} / 2000 字符 · 含空格和换行</span><span v-if="!proposalActionState.allowed">{{ proposalActionState.reason }}</span></template></p>
+              <p id="proposal-generate-readiness" class="practice-note proposal-action-reason" role="status">
+                <span v-if="proposal.pending">正在生成 · <span role="timer" aria-live="off">已用时 {{ proposalElapsed }} 秒</span></span>
+                <span v-else-if="!proposalActionState.allowed">{{ proposalActionState.reason }}</span>
+                <span id="proposal-budget" class="ui-num proposal-budget-count" title="目标和回答合计，含空格和换行">{{ proposalBudget }} / 2000</span>
+              </p>
             </div>
           </section>
           <div v-if="proposal.result" id="proposal-preview" class="proposal-preview ui-inset min-w-0 space-y-3">
-            <h4>{{ proposal.stale ? '修改前的沟通草稿' : '沟通草稿' }}<span class="draft-style-label">{{expressionStyleLabel(proposal.result.expressionStyle)}}</span></h4><p v-if="proposal.stale" class="practice-note">{{proposal.result.expressionStyle!==proposal.expressionStyle?'表达风格已修改，更新后生效；旧稿与回答保留。':'目标或补充信息已修改，旧稿与问题保留；更新后生效。'}}</p><p id="proposed-message" class="proposal-message ui-ink whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-7" :class="{'ink-arrive':proposalArrived && !proposal.stale && charCount(proposal.result.message)<=400,'content-arrive':proposalArrived && !proposal.stale && charCount(proposal.result.message)>400}" @pointerdown="finishProposalCue" @selectstart="finishProposalCue">{{ proposal.result.message }}</p>
+            <h4>{{ proposal.stale ? '修改前的沟通草稿' : '沟通草稿' }}<span class="draft-style-label">{{expressionStyleLabel(proposal.result.expressionStyle)}}</span></h4><p v-if="proposal.stale" class="practice-note">{{proposal.result.expressionStyle!==proposal.expressionStyle?'新风格将在更新后生效。':'内容已修改，更新后生效。'}}</p><p id="proposed-message" class="proposal-message ui-ink whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-7" :class="{'ink-arrive':proposalArrived && !proposal.stale && charCount(proposal.result.message)<=400,'content-arrive':proposalArrived && !proposal.stale && charCount(proposal.result.message)>400}" @pointerdown="finishProposalCue" @selectstart="finishProposalCue">{{ proposal.result.message }}</p>
             <div class="proposal-controls flex flex-wrap items-center gap-2"><button id="copy-proposal" class="btn btn-primary" type="button" @click="copyProposalDraft" :disabled="composing||proposal.copying">{{proposal.copying?'正在复制…':'复制沟通草稿'}}</button></div>
             <p v-if="proposal.copyNotice" id="proposal-copy-status" class="practice-note" role="status">{{proposal.copyNotice}}</p>
             <div v-if="proposal.copyText"><label for="proposal-copy-fallback">可手动复制的沟通草稿</label><textarea id="proposal-copy-fallback" class="ui-field w-full" readonly :value="proposal.copyText" @focus="$event.target.select()"></textarea></div>
-            <div class="proposal-reference-footer"><details v-if="proposal.result.evidenceIds.length" class="proposal-law-references"><summary>本稿参考：{{ proposalEvidenceLabel }} · 查看法条</summary><law-evidence :ids="proposal.result.evidenceIds" :evidence="evidenceById"></law-evidence></details><p v-else class="practice-note">本稿用于整理诉求与澄清问题，未引用具体法条。</p></div>
+            <div class="proposal-reference-footer"><details v-if="proposal.result.evidenceIds.length" class="proposal-law-references"><summary>本稿参考：{{ proposalEvidenceLabel }} · 查看法条</summary><law-evidence :ids="proposal.result.evidenceIds" :evidence="evidenceById"></law-evidence></details><p v-else class="practice-note">本稿未引用具体法条。</p><p class="tool-hint">{{ aiBoundary }}</p></div>
           </div>
         </section>
         <section id="quote-panel" v-show="toolMode==='reactive'" :inert="toolMode!=='reactive'" :aria-hidden="toolMode!=='reactive'" aria-labelledby="quote-title" :aria-busy="quote.pending">
-          <header><h2 id="quote-title">回复分析</h2><p class="quote-hint">结合当前合同，分析对方诉求与依据，生成可选回复。</p></header>
-          <div><label for="landlord-quote">房东发来的原话</label><textarea id="landlord-quote" class="ui-field rounded-[10px] px-3 py-3" :value="quote.landlordQuote" @input="changeQuoteField('landlordQuote',$event.target.value)" @blur="maskQuoteField('landlordQuote')" @compositionstart="quote.composing=true;quote.composingField='landlordQuote'" @compositionend="finishQuoteComposition('landlordQuote',$event.target.value)" @keydown="quoteKeydown" rows="5" v-code-point-limit="2000" placeholder="粘贴房东刚发来的消息…" aria-describedby="quote-privacy quote-readiness"></textarea><div class="quote-input-meta quote-hint"><span id="quote-privacy">号码自动遮蔽；姓名和详细地址请自行检查。</span><span>{{charCount(quote.landlordQuote)}} / 2000</span></div></div>
-          <details id="quote-more" class="quote-more" :open="quote.moreOpen" @toggle="quote.moreOpen=$event.target.open"><summary>补充情况 · 选填</summary><label for="quote-goal">你希望怎么解决？</label><textarea id="quote-goal" class="ui-field rounded-[10px] px-3 py-2" :value="quote.userGoal" @input="changeQuoteField('userGoal',$event.target.value)" @blur="maskQuoteField('userGoal')" @compositionstart="quote.composing=true;quote.composingField='userGoal'" @compositionend="finishQuoteComposition('userGoal',$event.target.value)" rows="2" placeholder="例如：希望核对扣款明细，再协商退还押金。"></textarea><label for="quote-context">补充背景</label><textarea id="quote-context" class="ui-field rounded-[10px] px-3 py-2" :value="quote.contextNote" @input="changeQuoteField('contextNote',$event.target.value)" @blur="maskQuoteField('contextNote')" @compositionstart="quote.composing=true;quote.composingField='contextNote'" @compositionend="finishQuoteComposition('contextNote',$event.target.value)" rows="3" placeholder="例如：目前是否已经退租，有哪些照片或交接记录。"></textarea><p class="quote-hint">目标 {{charCount(quote.userGoal)}} / 300 · 背景 {{charCount(quote.contextNote)}} / 1000</p></details>
-          <div><p class="quote-hint">点击后将当前脱敏合同、原话及补充信息发送至云端模型。</p><div class="quote-actions"><button id="analyze-quote" type="button" class="btn btn-primary" @click="analyzeQuote" :disabled="!canAnalyzeQuote" aria-describedby="quote-readiness">{{quote.pending?'正在拆解并生成回复…':'拆解并生成回复'}}</button><span v-if="quote.pending" id="quote-timer" class="quote-hint" role="timer" aria-live="off">已用时 {{quote.elapsed}} 秒</span></div><p id="quote-readiness" class="quote-hint" role="status">{{quoteReadiness}}</p><button v-if="!privacyReady" id="quote-recheck" class="text-btn" type="button" @click="checkQuoteApi" :disabled="quoteMetaPending">重新检查服务</button></div>
+          <header><h2 id="quote-title">回复分析</h2></header>
+          <div>
+            <label for="landlord-quote">房东发来的原话</label>
+            <textarea id="landlord-quote" class="ui-field rounded-[10px] px-3 py-3"
+              :value="quote.landlordDraft ?? quote.landlordQuote" @input="editLandlordQuote($event.target)"
+              @blur="maskQuoteField('landlordQuote')" @compositionstart="beginLandlordComposition"
+              @compositionend="endLandlordComposition($event.target)" @keydown="quoteKeydown"
+              rows="5" placeholder="粘贴房东刚发来的消息…" :aria-invalid="landlordLength>2000"
+              aria-describedby="quote-privacy landlord-limit quote-readiness"></textarea>
+            <div class="quote-input-meta quote-hint">
+              <span id="quote-privacy">本机按规则遮蔽手机号、身份证号、姓名和详细地址，可能遗漏，请核对正文。</span>
+              <span>{{landlordLength}} / 2000</span>
+            </div>
+            <mask-summary :counts="quote.maskCounts"></mask-summary>
+            <p id="landlord-limit" role="status" class="notice-error" v-show="quote.editRejected||landlordLength>2000">
+              <span v-if="quote.editRejected">编辑内容超过 20000 字，本次输入未接纳，已保留原文。</span>
+              <span v-if="landlordLength>2000">超出提交上限 {{landlordLength-2000}} 字，请精简后提交。</span>
+            </p>
+          </div>
+          <details id="quote-more" class="quote-more" :open="quote.moreOpen" @toggle="quote.moreOpen=$event.target.open"><summary>补充情况 · 选填</summary>
+            <div class="quote-field-head"><label for="quote-goal">你希望怎么解决？</label><span class="quote-hint ui-num" id="quote-goal-count">{{charCount(quote.userGoal)}} / 300</span></div>
+            <textarea id="quote-goal" aria-describedby="quote-goal-count" class="ui-field rounded-[10px] px-3 py-2" :value="quote.userGoal" @input="changeQuoteField('userGoal',$event.target.value)" @blur="maskQuoteField('userGoal')" @compositionstart="quote.composing=true;quote.composingField='userGoal'" @compositionend="finishQuoteComposition('userGoal',$event.target.value)" rows="2" placeholder="例如：希望核对扣款后退还押金。"></textarea>
+            <div class="quote-field-head"><label for="quote-context">补充背景</label><span class="quote-hint ui-num" id="quote-context-count">{{charCount(quote.contextNote)}} / 1000</span></div>
+            <textarea id="quote-context" aria-describedby="quote-context-count" class="ui-field rounded-[10px] px-3 py-2" :value="quote.contextNote" @input="changeQuoteField('contextNote',$event.target.value)" @blur="maskQuoteField('contextNote')" @compositionstart="quote.composing=true;quote.composingField='contextNote'" @compositionend="finishQuoteComposition('contextNote',$event.target.value)" rows="3" placeholder="例如：已退租，有交接记录。"></textarea>
+          </details>
+          <div><p id="quote-cloud" class="quote-hint">云端分析当前脱敏合同、原话及补充信息</p><div class="quote-actions"><button id="analyze-quote" type="button" class="btn btn-primary" @click="analyzeQuote" :disabled="!canAnalyzeQuote" aria-describedby="quote-cloud landlord-limit quote-readiness">{{quote.pending?'正在拆解并生成回复…':'拆解并生成回复'}}</button><span v-if="quote.pending" id="quote-timer" class="quote-hint" role="timer" aria-live="off">已用时 {{quote.elapsed}} 秒</span></div><p id="quote-readiness" class="quote-hint" role="status" v-show="quoteReadiness.visibleHint">{{quoteReadiness.visibleHint}}</p><button v-if="!privacyReady" id="quote-recheck" class="text-btn" type="button" @click="checkQuoteApi" :disabled="quoteMetaPending">重新检查服务</button></div>
           <p v-if="quote.error" id="quote-error" class="notice notice-error" role="alert">{{quote.error}}</p><p v-if="quote.notice" id="quote-notice" class="quote-hint" role="status">{{quote.notice}}</p>
-          <article v-if="quote.result?.card" id="quote-result" class="quote-card" tabindex="-1" aria-label="沟通策略卡片">
-            <p v-if="quoteResultStale" id="quote-stale" class="quote-stale">输入或合同已修改，以下保留对应旧内容的结果；需要时请重新生成。</p>
-            <section><h3>🔍 话术拆解</h3><p class="quote-hint">对方主张：{{quotePositionText}}</p><p class="quote-hint">材料支持情况：{{quoteAssessments[quote.result.card.breakdown.assessment]}}</p><p>{{quote.result.card.breakdown.analysis}}</p><div v-for="(tactic,index) in quote.result.card.breakdown.tactics" :key="index" class="quote-tactic"><strong>{{tactic.label}}</strong><p>{{tactic.detail}}</p><blockquote>{{tactic.quote_span}}</blockquote></div></section>
-            <section><h3>⚖️ 合同与法理依据</h3><div v-for="source in quote.result.card.grounds" :key="source.source_id" class="quote-source"><strong>{{source.title}}</strong><p>{{source.application}}</p><details><summary>核对原文</summary><pre>{{source.original_text}}</pre><a v-if="source.kind==='law'" :href="quoteSourceUrl(source.source_url)" target="_blank" rel="noopener noreferrer">核对权威来源 ↗</a><p v-if="source.verified_date" class="quote-hint">资料核对日期：{{source.verified_date}}</p></details></div><p v-if="!quote.result.card.grounds.length" class="quote-hint">当前材料未提供直接依据，不代表不存在适用规则。</p></section>
-            <section v-if="quote.result.card.clarification_questions.length" id="quote-questions" class="quote-questions"><h3>补充这些信息，回复会更准确</h3><ol><li v-for="question in quote.result.card.clarification_questions" :key="question">{{question}}</li></ol><button type="button" class="text-btn" @click="openQuoteContext">到上方补充情况 ↑</button><p class="quote-hint">下方是可先发送的澄清型回复。</p></section>
-            <section><h3>💬 选择一种回复</h3><div v-for="style in quoteStyles" :key="style.key" class="quote-reply" :data-tone="style.key"><div class="quote-reply-head"><h4>{{style.label}}</h4><button type="button" class="btn" :id="'copy-quote-'+style.key" @click="copyQuoteReply(style.key)" :disabled="quote.copying">复制</button></div><p class="quote-hint">{{quote.result.card.replies[style.key].best_for}}</p><p class="quote-reply-text">{{quote.result.card.replies[style.key].text}}</p></div></section>
-            <p class="quote-hint">AI建议，发送前请核对事实与依据；不保证法律判断或处理结果。</p>
+          <article v-if="quote.result?.card" :key="quote.result.request_id" id="quote-result" class="quote-card" tabindex="-1" aria-label="沟通策略卡片">
+            <p v-if="quoteResultStale" id="quote-stale" class="quote-stale">输入已修改，以下为旧结果。</p>
+            <nav class="quote-jumps" aria-label="回复分析快速定位">
+              <button type="button" aria-controls="quote-breakdown-title" @click="jumpToQuoteSection">拆解</button>
+              <button type="button" aria-controls="quote-grounds-title" @click="jumpToQuoteSection">依据</button>
+              <button v-if="quote.result.card.clarification_questions.length" type="button" aria-controls="quote-questions-title" @click="jumpToQuoteSection">待确认事项</button>
+              <button type="button" aria-controls="quote-replies-title" @click="jumpToQuoteSection">回复</button>
+            </nav>
+            <section><h3 id="quote-breakdown-title" tabindex="-1">🔍 话术拆解</h3>
+              <p class="quote-position"><strong>对方主张：</strong>{{quotePositionText}}</p>
+              <p class="quote-assessment" :data-assessment="quote.result.card.breakdown.assessment"><strong>材料支持情况：</strong>{{quoteAssessments[quote.result.card.breakdown.assessment]}}</p>
+              <p class="quote-analysis">{{quote.result.card.breakdown.analysis}}</p>
+              <div v-for="(tactic,index) in quote.result.card.breakdown.tactics" :key="index" class="quote-tactic"><strong>{{tactic.label}}</strong><p>{{tactic.detail}}</p><blockquote>{{tactic.quote_span}}</blockquote></div></section>
+            <section><h3 id="quote-grounds-title" tabindex="-1">⚖️ 合同与法理依据</h3><div v-for="source in quote.result.card.grounds" :key="source.source_id" class="quote-source" tabindex="-1"><strong v-if="source.kind==='law'">{{source.title}}</strong><p>{{source.application}}</p><details><summary>核对原文</summary><p v-if="source.kind==='contract'" class="quote-hint">{{source.title}}</p><pre>{{source.original_text}}</pre><a v-if="source.kind==='law'" :href="quoteSourceUrl(source.source_url)" target="_blank" rel="noopener noreferrer">核对权威来源 ↗</a><p v-if="source.verified_date" class="quote-hint">资料核对日期：{{source.verified_date}}</p></details></div><p v-if="!quote.result.card.grounds.length" class="quote-hint">暂无直接依据，仍需核对适用规则。</p></section>
+            <section v-if="quote.result.card.clarification_questions.length" id="quote-questions" class="quote-questions"><h3 id="quote-questions-title" tabindex="-1">待确认信息</h3><ol><li v-for="question in quote.result.card.clarification_questions" :key="question">{{question}}</li></ol><button type="button" class="text-btn" @click="openQuoteContext">到上方补充情况 ↑</button><p class="quote-hint">下方是可先发送的澄清型回复。</p></section>
+            <section><h3 id="quote-replies-title" tabindex="-1">💬 选择一种回复</h3><div v-for="style in quoteStyles" :key="style.key" class="quote-reply" :data-tone="style.key"><div class="quote-reply-head"><h4>{{style.label}}</h4><button type="button" class="btn" :id="'copy-quote-'+style.key" @click="copyQuoteReply(style.key)" :disabled="quote.copying">复制</button></div><p class="quote-hint">{{quote.result.card.replies[style.key].best_for}}</p><p class="quote-reply-text">{{quote.result.card.replies[style.key].text}}</p>
+              <component v-if="replySources[style.key].length" :is="replySources[style.key].length>2?'details':'div'" class="reply-sources">
+                <summary v-if="replySources[style.key].length>2">查看本条 {{ replySources[style.key].length }} 项依据</summary>
+                <span v-else>本条依据 </span>
+                <button v-for="link in replySources[style.key]" :key="link.index" type="button" class="reply-source"
+                  :title="link.title" :aria-label="link.label+'，'+link.title" @click="showReplySource($event,link.index)">{{link.label}} ↗</button>
+              </component>
+            </div></section>
+            <p class="quote-hint">{{ aiBoundary }}</p>
           </article>
           <p v-if="quote.copyNotice" id="quote-copy-status" class="quote-hint" role="status">{{quote.copyNotice}}</p><div v-if="quote.copyText"><label for="quote-copy-fallback">可手动复制的本次回复</label><textarea id="quote-copy-fallback" class="ui-field" readonly :value="quote.copyText" @focus="$event.target.select()"></textarea></div>
         </section>
@@ -950,8 +1156,70 @@
           <div v-if="negotiation.error" id="negotiation-error" class="composer-status notice notice-error" role="alert" tabindex="-1"><strong>{{ negotiation.request ? '本次提交结果尚未确认' : '本次协商未提交' }}</strong><p class="m-0 mt-1">{{ negotiation.error }}</p><span>页面继续保留上一回合的分数、已确认条件与轮次。</span></div>
         </div>
       </section>
- <button v-show="!!activeTrace" class="text-btn task-detail-link" @click="showTrace">查看合同审查的处理详情</button></aside>
-    </main>    <section id="trace-console" v-show="traceExpanded" class="trace-section trace-console" :class="{ expanded: traceExpanded, 'is-idle': !activeTrace && !requestWaiting }" aria-labelledby="trace-title" @keydown.esc.stop="closeTrace">
+ <button v-show="!!activeTrace" class="text-btn task-detail-link" @click="showTrace">合同审查详情</button></aside>
+    </main>
+    <dialog id="version-compare" ref="compareDialog" aria-labelledby="compare-heading" @close="comparison=null">
+      <template v-if="comparison">
+        <header><h2 id="compare-heading">改稿复核</h2><button type="button" class="text-btn" @click="compareDialog.close()">关闭</button></header>
+        <div class="compare-body" tabindex="0">
+          <div class="compare-columns">
+            <section v-for="side in ['before','after']" :key="side" class="compare-version">
+              <label>{{side==='before'?'旧版':'新版'}}
+                <select class="ui-field" :id="'compare-'+side" :value="comparison[side]" @change="changeComparison(side,Number($event.target.value))">
+                  <option v-for="(v,n) in comparison.versions" :key="v.id" :value="n">第 {{n+1}} 次分析</option>
+                </select>
+              </label>
+              <details :key="comparison[side]"><summary>核对合同原文</summary><p class="compare-preview" tabindex="0">{{comparison.versions[comparison[side]].text}}</p></details>
+              <div v-if="comparison.confirmed" class="compare-note">{{comparisonCounts(comparison.versions[comparison[side]])}}</div>
+            </section>
+          </div>
+          <p v-if="comparison.before>=comparison.after" role="alert">请选择两次不同的分析，旧版应早于新版。</p>
+          <label v-else class="compare-confirm"><input type="checkbox" id="compare-confirm" :checked="comparison.confirmed" @change="confirmComparison($event.target.checked)">我已核对，这两版属于同一份合同。</label>
+          <p class="compare-note">未检出或降级不代表风险已解决。换版、取消确认或关闭将清空配对。</p>
+          <template v-if="comparison.confirmed">
+            <div class="compare-summary" role="status">{{comparisonSummary}}</div>
+            <p class="compare-note">在旧版旁选取新版原句，浅黄标出差异范围。改配前请先取消配对。</p>
+            <article v-for="(row,i) in comparison.rows" :key="i" class="compare-row" :data-match="row.kind">
+              <h3>{{row.kind}}<span v-if="row.next!==null && row.item.risk_level!==newItems[row.next].risk_level"> · 风险等级变化</span></h3>
+              <div class="compare-columns">
+                <div>
+                  <compare-entry :item="row.item" side="旧版" :evidence="comparison.versions[comparison.before].evidence" :peer="row.next===null?null:newItems[row.next]"></compare-entry>
+                </div>
+                <div>
+                  <compare-entry v-if="row.next!==null" :item="newItems[row.next]" side="新版" :evidence="comparison.versions[comparison.after].evidence" :peer="row.item"></compare-entry>
+                  <p v-else class="compare-note">{{row.reason}}，请人工核对。</p>
+                  <select class="ui-field compare-pick" :aria-label="'为旧版 '+row.item.clause_id+' 选择新版条目'" :value="row.next===null?'':String(row.next)" @change="pairManually(row,$event.target.value)">
+                    <option value="">{{row.next===null?'选择新版条目对照':'取消配对'}}</option>
+                    <option v-for="(item,j) in newItems" :key="j" :value="String(j)" :disabled="row.next!==j&&pairedIndexes.has(j)">{{item.clause_id}} · {{item.original_clause.length>48?item.original_clause.slice(0,30)+'…'+item.original_clause.slice(-16):item.original_clause}}</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+            <section v-if="pairedIndexes.size<newItems.length" id="compare-unpaired">
+              <h3>新版未配对条目 · {{newItems.length-pairedIndexes.size}}</h3>
+              <template v-for="(item,j) in newItems" :key="j">
+                <compare-entry v-if="!pairedIndexes.has(j)" :item="item" side="新版" :evidence="comparison.versions[comparison.after].evidence"></compare-entry>
+              </template>
+            </section>
+          </template>
+        </div>
+      </template>
+    </dialog>
+    <dialog id="review-checklist" ref="checklistDialog" aria-labelledby="checklist-heading" @close="checklist=null">
+      <template v-if="checklist">
+        <div class="checklist-actions">
+          <h2 id="checklist-heading">签约前核对清单 · 第 {{checklist.version}} 次分析</h2>
+          <button class="text-btn" type="button" @click="checklistDialog.close()">关闭</button>
+        </div>
+        <p>本次预览包含该版本全部风险。请核对姓名、详细地址和其他私人信息，自动遮蔽可能遗漏。</p>
+        <textarea id="checklist-text" class="ui-field" readonly aria-label="Markdown 清单预览" :value="checklist.text"></textarea>
+        <div class="checklist-actions">
+          <p id="review-checklist-status" role="status">{{checklist.notice}}</p>
+          <button id="copy-checklist" class="btn btn-primary" type="button" :disabled="checklist.busy||!privacyReady" @click="copyChecklist">复制 Markdown</button>
+        </div>
+      </template>
+    </dialog>
+    <section id="trace-console" v-show="traceExpanded" class="trace-section trace-console" :class="{ expanded: traceExpanded, 'is-idle': !activeTrace && !requestWaiting }" aria-labelledby="trace-title" @keydown.esc.stop="closeTrace">
       <div class="trace-seal"><button id="trace-toggle" class="text-btn" :aria-expanded="traceExpanded" aria-controls="trace-details" @click="traceExpanded = !traceExpanded">{{ traceExpanded ? '收起' : '展开' }}处理详情 {{ traceExpanded ? '⌄' : '⌃' }}</button><h2 id="trace-title">{{ activeTrace?.replayed ? '缓存响应回放' : activeTrace && activeTrace.id !== latestTraceId ? '历史执行回放' : '本次执行回放' }}</h2>
         <span v-if="requestWaiting" id="trace-waiting" class="trace-waiting" role="status">已提交 · 等待完整响应 · 已用时 {{ proposal.pending ? proposalElapsed : negotiation.pending ? negotiationElapsed : reviewElapsed }} 秒</span>
         <ol v-else class="trace-timeline" :class="{'is-replaying':tracePlaying}" aria-label="实际节点时间线"><li v-for="event in visibleTraceEvents" :key="activeTrace.id + ':' + event.sequence" class="trace-step" :data-status="event.status"><button class="pipeline-node" type="button" @click="openTraceEvent(event.sequence)" :aria-label="traceEventName(event)+'，'+traceStatusLabels[event.status]+'，'+formatDuration(event.duration_ms)+'毫秒，展开详情'"><span class="pipeline-state" aria-hidden="true">{{ event.status==='completed'?'✓':event.status==='retry'?'↻':'!' }}</span>{{ traceEventName(event) }}<small>#{{ event.sequence }} · {{ formatDuration(event.duration_ms) }} ms · {{ traceStatusLabels[event.status] }}</small></button></li><li v-if="!visibleTraceEvents.length" class="muted">{{ activeTrace ? activeTrace.note : '尚未收到执行记录' }}</li></ol>
@@ -960,11 +1228,11 @@
         <p v-if="requestWaiting" class="notice notice-warn">当前请求仍在等待完整结果；收到后才展示节点。</p>
         <template v-else>
           <div v-if="activeTrace" class="trace-controls"><label for="trace-run" class="sr-only">选择执行记录</label><select class="ui-field" id="trace-run" v-model="selectedTraceId" @change="playTrace"><option v-for="run in traceRuns" :key="run.id" :value="run.id">{{ run.label }}{{ run.id === latestTraceId ? ' · 最新响应' : ' · 历史记录' }}</option></select><button class="text-btn" @click="playTrace" :disabled="!activeTrace.events.length">重新播放</button><button class="text-btn" @click="showAllTrace" :disabled="!tracePlaying">显示全部</button><span>{{ traceVisibleCount }} / {{ activeTrace.events.length }} 个实际节点</span></div>
-          <p class="muted text-xs">收到完整 JSON 后按实际顺序回放；耗时来自响应，回放间隔仅用于浏览。</p><p v-if="activeTrace" id="trace-note" class="muted text-xs">{{ activeTrace.label }} · {{ activeTrace.note }}</p><p v-else class="muted">尚未收到执行记录。不会预先生成节点、反馈或打字机内容。</p>
+          <p class="muted text-xs">审查阶段来自后端真实事件，完整 Critic 校验通过后才展示风险结论。回放按完整 JSON 记录排序，间隔不代表耗时。</p><p v-if="activeTrace" id="trace-note" class="muted text-xs">{{ activeTrace.label }} · {{ activeTrace.note }}</p><p v-else class="muted">尚未收到执行记录。</p>
           <ol class="trace-list"><li v-for="event in visibleTraceEvents" :key="activeTrace.id + ':' + event.sequence" :id="'trace-event-'+event.sequence" tabindex="-1" class="trace-event" :data-sequence="event.sequence" :data-node="event.node" :data-attempt="event.attempt" :data-duration="event.duration_ms" :data-status="event.status"><div class="flex justify-between gap-3"><strong class="text-xs">{{ event.sequence }}. {{ traceEventName(event) }}</strong><span class="chip">{{ traceStatusLabels[event.status] }}</span></div><div class="trace-meta"><span>{{ event.node }} · 生成编号 {{ event.attempt }}</span><span class="trace-duration">{{ formatDuration(event.duration_ms) }} ms</span></div><p class="trace-feedback text-[11px] leading-6 mb-0">{{ event.node === 'critic' ? 'Critic 反馈摘要' : '反馈摘要' }}：{{ event.feedback.length ? event.feedback.join('；') : '未返回反馈摘要' }}</p><div class="trace-evidence muted text-[10px] mt-2">证据：{{ event.evidence_ids.length ? event.evidence_ids.join('、') : '无' }}</div></li></ol>
         </template>
       </div>
-    </section><footer><span>本页内容仅保存在当前页面；刷新或关闭会丢失。</span><details><summary>开发者信息</summary><a href="/docs" target="_blank" rel="noopener noreferrer">开发接口说明</a></details></footer>
+    </section><footer><span>内容仅存本页，刷新或关闭后丢失。</span><details><summary>开发者信息</summary><a href="/docs" target="_blank" rel="noopener noreferrer">开发接口说明</a></details></footer>
   </div>
   </div>
   <script>
@@ -975,6 +1243,20 @@
         return;
       }
       const { createApp, ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } = Vue;
+      const riskLabels = { HIGH: '高风险', MEDIUM: '中风险', LOW: '低风险', NONE: '未标出风险' };
+      function lawTitle(law){
+        const name=law?.law_name?.trim(),article=law?.article_no?.trim();
+        if(!name||!article)return '';
+        const title=name==='中华人民共和国民法典'?'民法典':name;
+        return (title.startsWith('《')?title:'《'+title+'》')+article;
+      }
+      function formatLawReferences(text,evidenceIds,evidenceMap){
+        return text.replace(/(?<![A-Za-z0-9_-])LAW-\d+(?![A-Za-z0-9_-])/g,id=>
+          evidenceIds.includes(id) ? lawTitle(evidenceMap[id])||id : id);
+      }
+      // Vue replaces the template DOM before setup. Consume any pre-mount
+      // editor value exactly once and release it before the first render.
+      let earlyContract=document.getElementById('contract-input')?.value||'';
       createApp({
         directives: {
           codePointLimit: {
@@ -998,6 +1280,37 @@
           },
         },
         components: {
+          MaskSummary: {
+            props:['counts'],
+            computed:{total(){return Object.values(this.counts).reduce((sum,n)=>sum+n,0);}},
+            template:`<details v-if="total" class="mask-summary">
+              <summary><span role="status">本次已遮蔽 {{total}} 处</span> <span class="mask-toggle">查看详情</span></summary>
+              <div>姓名 {{counts.name}} · 身份证号 {{counts.id}} · 手机号码 {{counts.phone}} · 详细地址 {{counts.address}}</div>
+              <div>自动识别可能遗漏，请核对正文</div>
+            </details>`
+          },
+          CompareEntry: {
+            props:['item','peer','side','evidence'],
+            computed:{
+              explanation(){return formatLawReferences(this.item.explanation,this.item.evidence_ids,this.evidence);},
+              level(){return riskLabels[this.item.risk_level];},
+              // Mark the changed span between common ends, without splitting surrogate pairs.
+              parts(){
+                const text=this.item.original_clause;
+                if(!this.peer||text===this.peer.original_clause)return [text,'',''];
+                const a=Array.from(text),b=Array.from(this.peer.original_clause);
+                let start=0,end=0;
+                while(start<Math.min(a.length,b.length)&&a[start]===b[start])start++;
+                while(end<Math.min(a.length,b.length)-start&&a[a.length-1-end]===b[b.length-1-end])end++;
+                return [a.slice(0,start).join(''),a.slice(start,a.length-end).join(''),a.slice(a.length-end).join('')];
+              }
+            },
+            template:`<section class="compare-entry">
+              <strong>{{side}} · {{item.clause_id}}</strong><span class="risk-level" :class="'level-'+item.risk_level">{{level}}</span>
+              <p>{{parts[0]}}<mark v-if="parts[1]">{{parts[1]}}</mark>{{parts[2]}}</p>
+              <p v-if="item.explanation" class="compare-note">{{explanation}}</p>
+            </section>`
+          },
           RolePersona: {
             props: { role:String, state:String, pulse:Boolean },
             template: `<span class="persona" :class="{pulse}" :data-role="role" :data-state="state" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" focusable="false" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
@@ -1012,8 +1325,9 @@
             </svg></span>`,
           },
           LawEvidence: {
+            methods:{lawTitle},
             props: { ids: { type:Array, default:()=>[] }, evidence: { type:Object, default:()=>({}) } },
-            template: `<div class="law-evidence"><div v-if="!ids.length" class="law-evidence-empty" data-evidence-state="uncited"><p><strong>本条分析未引用具体法条。</strong></p><p>当前检索范围为《民法典》租赁合同第 703–734 条，相关依据仍需补充核对。未引用不代表没有适用的法律依据。</p></div><template v-for="id in ids" :key="id"><details v-if="evidence[id]" class="law-card"><summary><span class="law-token">{{ id }}</span>{{ evidence[id].article_no }} · 法条全文</summary><div class="law-body" tabindex="0" :aria-label="evidence[id].article_no+'法条正文，可滚动阅读'">{{ evidence[id].content }}</div><div class="law-meta">{{ evidence[id].law_name }}<br>核验日期 {{ evidence[id].verified_date }} · <a :href="evidence[id].source_url" target="_blank" rel="noopener noreferrer">核对权威来源 ↗</a></div></details><div v-else class="law-evidence-empty" data-evidence-state="unavailable"><p><span class="law-token">{{ id }}</span><strong>引用内容暂无法展示</strong></p><p>该引用的正文或来源信息不完整，请重新分析后核对。</p></div></template></div>`,
+            template: `<div class="law-evidence"><div v-if="!ids.length" class="law-evidence-empty" data-evidence-state="uncited"><p><strong>本条分析未引用具体法条。</strong></p><p>未引用不代表没有适用依据，请补充核对。</p></div><template v-for="id in ids" :key="id"><details v-if="lawTitle(evidence[id])" class="law-card"><summary>{{ lawTitle(evidence[id]) }} · 法条全文</summary><div class="law-body" tabindex="0" :aria-label="evidence[id].article_no+'法条正文，可滚动阅读'">{{ evidence[id].content }}</div><div class="law-meta">{{ evidence[id].law_name }}<br>核验日期 {{ evidence[id].verified_date }} · <a :href="evidence[id].source_url" target="_blank" rel="noopener noreferrer">核对权威来源 ↗</a></div></details><div v-else class="law-evidence-empty" data-evidence-state="unavailable"><p><strong>引用内容暂无法展示</strong></p><p>该引用的正文或来源信息不完整，请重新分析后核对。</p></div></template></div>`,
           },
         },
         setup() {
@@ -1021,9 +1335,16 @@
           const rawText = ref('');
           const submittedText = ref('');
           const phase = ref('input'); // Request status only; never replaces the workspace
-          const maskCounts = reactive({ phone: 0, id: 0 });
+          function operationCounts(...reports){
+            const counts={phone:0,id:0,name:0,address:0};
+            for(const report of reports)for(const key of Object.keys(counts)){
+              const n=report?.counts?.[key];
+              if(Number.isSafeInteger(n)&&n>0)counts[key]+=n;
+            }
+            return counts;
+          }
+          const maskCounts = ref(operationCounts());
           const inputError = ref('');
-          const privacyNotice = ref('');
           // 审查结果：仅承接详细接口的真实结果，不提供 Mock 成功数据。
           const results = ref([]);
           const evidenceById = ref({});
@@ -1067,7 +1388,7 @@
           function clauseRecord(key=clauseKey.value) {return clauseRecords.get(key);}
           function ensureClauseRecord(key) {
             if(clauseRecords.has(key))return clauseRecords.get(key);
-            clauseRecords.set(key,{scenario:null,scenarioSource:'',practices:{},proposal:{goal:'',expressionStyle:'gentle',revision:0,epoch:0,tx:newTx(),revealing:false,elapsed:0,result:null,error:'',notice:'',answers:[],replacement:null,retainedExpanded:false,editingAnswerId:null,copying:false,copyText:'',copyNotice:'',copyEpoch:0,
+            clauseRecords.set(key,{scenario:null,scenarioSource:'',practices:{},proposal:{maskCounts:operationCounts(),goal:'',expressionStyle:'gentle',revision:0,epoch:0,tx:newTx(),revealing:false,elapsed:0,result:null,error:'',notice:'',answers:[],replacement:null,retainedExpanded:false,editingAnswerId:null,copying:false,copyText:'',copyNotice:'',copyEpoch:0,
               get pending(){return this.tx.state==='inflight';},get request(){return this.tx.snapshot?.body||null;},get stale(){return !!this.result&&this.result.goalRevision!==this.revision;}}});
             clauseRecords.get(key).practices['']=createPractice(key,'');
             return clauseRecords.get(key);
@@ -1128,15 +1449,16 @@
           const turnEffect=computed({get:()=>activePractice.value.effect,set:v=>activePractice.value.effect=v});
           const successfulReviews=computed(()=>[...reviewVersions.values()].filter(v=>v.status==='success'));
           const currentReviewProgress=computed(()=>reviewVersions.get(lastReviewAttemptId.value)?.progress||{stage:'idle',attempt:0,inputChecked:false,configurationCompleted:false,retrievalCompleted:false,candidateIds:[],candidateEvidence:{},terminal:null});
-          const reviewStageText=computed(()=>({submitting:'正在提交合同',input_checked:'合同与隐私检查已完成',configuration_completed:'模型服务配置已就绪',retrieval_completed:'候选法条检索已完成',generation_started:'正在请求模型',reasoning_started:'AI 正在深度推理',content_started:'AI 正在整理审查结果',critic_started:'Critic 正在进行质量校验',retry_started:'正在复核修正',done:'审查已完成',needs_review:'本次审查需要复核',error:'本次分析未完成'}[currentReviewProgress.value.stage]||'正在分析合同'));
-          const reviewModelText=computed(()=>{const p=currentReviewProgress.value;if(p.terminal==='done')return '已完成';if(p.stage==='retry_started')return '复核修正 · 第 '+p.attempt+' 次生成';if(p.stage==='critic_started')return 'Critic 校验中 · 第 '+p.attempt+' 次';if(p.stage==='content_started')return '整理结果 · 第 '+p.attempt+' 次';if(p.stage==='reasoning_started')return '深度推理 · 第 '+p.attempt+' 次';if(p.stage==='generation_started')return '等待模型响应 · 第 '+p.attempt+' 次';return '等待' });
+          const reviewStageText=computed(()=>({submitting:'正在提交合同',input_checked:'合同与隐私检查已完成',configuration_completed:'模型服务配置已就绪',retrieval_completed:'候选法条检索已完成',generation_started:'正在请求模型',reasoning_started:'AI 正在深度推理',content_started:'AI 正在整理审查结果',critic_started:'正在进行原句与依据校验',retry_started:'正在复核修正',done:'审查已完成',needs_review:'本次审查需要复核',error:'本次分析未完成'}[currentReviewProgress.value.stage]||'正在分析合同'));
+          const reviewModelText=computed(()=>{const p=currentReviewProgress.value;if(p.terminal==='done')return '已完成';if(p.stage==='retry_started')return '复核修正 · 第 '+p.attempt+' 次生成';if(p.stage==='critic_started')return '原句与依据校验 · 第 '+p.attempt+' 次';if(p.stage==='content_started')return '整理结果 · 第 '+p.attempt+' 次';if(p.stage==='reasoning_started')return '深度推理 · 第 '+p.attempt+' 次';if(p.stage==='generation_started')return '等待模型响应 · 第 '+p.attempt+' 次';return '等待' });
           function reviewStepState(step){const p=currentReviewProgress.value;if(step==='input')return p.inputChecked?'done':'active';if(step==='configuration')return p.configurationCompleted?'done':p.inputChecked?'active':'wait';if(step==='retrieval')return p.retrievalCompleted?'done':p.configurationCompleted?'active':'wait';if(step==='model')return p.terminal==='done'?'done':['generation_started','reasoning_started','content_started','critic_started','retry_started'].includes(p.stage)?'active':'wait';if(step==='final')return p.terminal==='done'?'done':'wait';return 'wait';}
           const readyReview=computed(()=>{const v=reviewVersions.get(lastReviewAttemptId.value);return v?.status==='success'&&v.id!==reviewVersionId.value?v:null;});
           // Pane visibility and repeated navigation clicks are presentation changes.
           // Only a changed work owner/task or an explicit version choice prevents activation.
           function reviewDisplayIdentity(){return JSON.stringify([reviewVersionId.value,selectedClauseId.value,standalone.value,taskPanel.value,activePractice.value.key,reviewChoiceEpoch]);}
           function selectReview(id){switchSafely(()=>{const v=reviewVersions.get(id);if(!v||v.status!=='success')return;reviewChoiceEpoch++;standalone.value=false;activePane.value='contract';reviewVersionId.value=id;submittedText.value=v.text;results.value=v.results;evidenceById.value=v.evidence;reviewContextId.value=v.contextId;totalRisks.value=v.totalRisks;selectedClauseId.value=null;editing.value=false;setTask('explanation');});}
-          const oldVersion=computed(()=>!!submittedText.value && rawText.value!==submittedText.value);
+          const displayedReviewNumber=computed(()=>successfulReviews.value.findIndex(v=>v.id===reviewVersionId.value)+1);
+          const oldVersion=computed(()=>!!reviewVersionId.value && rawText.value!==submittedText.value);
           function switchSafely(action){if(composing.value||contractComposing.value){queuedSwitch=()=>{selectionEpoch++;action();};return;}selectionEpoch++;action();}
           function beginComposition(){composing.value=true;}
           function endComposition(event){composing.value=false;if(event?.target?.id==='negotiation-draft')queueEditorMask('message',true);else queueEditorMask('goal',true);const action=queuedSwitch;queuedSwitch=null;if(action)nextTick(action);}
@@ -1157,12 +1479,12 @@
           const workspaceMode = ref('dossier');
           watch(()=>[negotiation.draft,activePractice.value.key,taskPanel.value,activePane.value,workspaceMode.value],()=>nextTick(fitMessageEditor),{flush:'post'});
 
-          function changeGoal(text){if(text===proposal.goal)return;proposal.goal=text;proposal.revision++;invalidateProposal();queueEditorMask('goal');}
+          function changeGoal(text){if(text===proposal.goal)return;proposal.maskCounts=operationCounts();proposal.goal=text;proposal.revision++;invalidateProposal();queueEditorMask('goal');}
           function changeExpressionStyle(value){
             if(composing.value||!expressionStyles.some(style=>style.value===value)||proposal.expressionStyle===value)return;
             proposal.expressionStyle=value;proposal.revision++;invalidateProposal();proposal.notice='';
           }
-          function changeAnswer(id,text){const p=clauseRecord().proposal,item=p.answers.find(a=>a.question_id===id);if(!item||item.text===text)return;item.text=text;p.revision++;invalidateProposal();queueEditorMask('goal');}
+          function changeAnswer(id,text){const p=clauseRecord().proposal,item=p.answers.find(a=>a.question_id===id);if(!item||item.text===text)return;p.maskCounts=operationCounts();item.text=text;p.revision++;invalidateProposal();queueEditorMask('goal');}
           // Keep meaningful line breaks and the server's code-point budget.
           // Only finish an all-whitespace answer; never clear an IME candidate.
           function finishAnswerEdit(id,event){
@@ -1199,18 +1521,18 @@
           function openStandalone(){switchSafely(()=>{standalone.value=true;selectedClauseId.value=null;setTask('communication');revealTask();});}
           function contractInput(event){const text=event.target.value;
             if(!contractComposing.value&&charCount(text)>20000){event.target.value=lastBoundedContract;rawText.value=lastBoundedContract;inputError.value='编辑内容超过 20000 字，本次输入未接纳，请分段整理后再粘贴。';return;}
+            maskCounts.value=operationCounts();
             rawText.value=text;if(charCount(text)<=20000)lastBoundedContract=text;editRevision++;queueMask(false);}
           function queueMask(paste){pasted=pasted||paste;clearTimeout(maskTimer);maskTimer=setTimeout(()=>{pasted=false;maskContract();},pasted?0:500);}
           function finishContractComposition(event){contractComposing.value=false;contractInput(event);const action=queuedSwitch;queuedSwitch=null;if(action)nextTick(action);nextTick(()=>{if(contractImport.candidate)void applyContractImport(false);});}
           function maskContract(){
             if(contractComposing.value)return false;
             const safe=redact(rawText.value);if(safe.text===rawText.value)return false;
-            const el=document.getElementById('contract-input'),start=el.selectionStart,end=el.selectionEnd;
+            const el=document.getElementById('contract-input'),start=el.selectionStart,end=el.selectionEnd,direction=el.selectionDirection;
             const offset=n=>maskedOffset(rawText.value,safe.spans,n);
             const nextStart=offset(start),nextEnd=offset(end);rawText.value=safe.text;lastBoundedContract=safe.text;editRevision++;
-            maskCounts.phone+=safe.counts.phone;maskCounts.id+=safe.counts.id;
-            privacyNotice.value='已在本机隐藏号码。请核对更新后的文字，再点击分析。';
-            contractRevealing.value=true;nextTick(()=>{contractRevealing.value=false;if(document.activeElement===el)el.setSelectionRange(nextStart,nextEnd);});return true;
+            maskCounts.value=operationCounts(safe);
+            contractRevealing.value=true;nextTick(()=>{contractRevealing.value=false;if(document.activeElement===el)el.setSelectionRange(nextStart,nextEnd,direction);});return true;
           }
           const spatialLayout = ref('wide');
           const focusMode = ref(false);
@@ -1238,15 +1560,169 @@
           const motionReady = ref(motionQuery.matches);
           const sendShortcutLabel = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '') ? '⌘↵' : 'Ctrl↵';
           const negotiationApi = reactive({ checking: false, status: 'unknown', endpoint: '', note: '正在检查服务是否已开放谈判功能…' });
-          const privacyReady=ref(false),negotiationMeta=ref(null);
+          const privacyIncompatible=ref(false),privacyReady=ref(false),negotiationMeta=ref(null);
           // Bootstrap rules mask before discovery; accepted meta replaces all
           // rule data. A different engine requires a coordinated release.
-          const bootstrapSep=String.raw`(?:[ \t\u00a0\u202f\u3000]{1,4}|[ \t\u00a0\u202f\u3000]{0,4}-[ \t\u00a0\u202f\u3000]{0,4}|[ \t\u00a0\u202f\u3000]{0,4}(?:\r\n|\r|\n)[ \t\u00a0\u202f\u3000]{0,4})`;
-          let privacyRules=compilePrivacyPolicy({engine:'fold-codepoint-v1',version:'bootstrap-grouped-lines',replacement:'***',digit_zeros:[48,65296],
-            ignored_points:[0xad,0x200b,0x200c,0x200d,0x2060,0xfeff],space_points:[0xa0,0x202f,0x3000],char_map:{65336:'X',65368:'x'},
-            separator_pattern:bootstrapSep,
-            id_pattern:String.raw`(?<!\d)(?:\d{6}(?:${bootstrapSep})?\d{8}(?:${bootstrapSep})?\d{3}[\dXx]|\d{15})(?![\dXx])`,
-            phone_pattern:String.raw`(?<!\d)(?:\+?86(?:${bootstrapSep})?)?1\d{2}(?:${bootstrapSep})?\d{4}(?:${bootstrapSep})?\d{4}(?!\d)`});
+          let privacyRules=compilePrivacyPolicy({
+            "version": "v4-entities-3",
+            "digit_zeros": [
+              48,
+              1632,
+              1776,
+              1984,
+              2406,
+              2534,
+              2662,
+              2790,
+              2918,
+              3046,
+              3174,
+              3302,
+              3430,
+              3558,
+              3664,
+              3792,
+              3872,
+              4160,
+              4240,
+              6112,
+              6160,
+              6470,
+              6608,
+              6784,
+              6800,
+              6992,
+              7088,
+              7232,
+              7248,
+              42528,
+              43216,
+              43264,
+              43472,
+              43504,
+              43600,
+              44016,
+              65296,
+              66720,
+              68912,
+              69734,
+              69872,
+              69942,
+              70096,
+              70384,
+              70736,
+              70864,
+              71248,
+              71360,
+              71472,
+              71904,
+              72016,
+              72784,
+              73040,
+              73120,
+              73552,
+              92768,
+              92864,
+              93008,
+              120782,
+              120792,
+              120802,
+              120812,
+              120822,
+              123200,
+              123632,
+              124144,
+              125264,
+              130032
+            ],
+            "id_pattern": "(?<!\\d)(?:\\d{6}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?\\d{8}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?\\d{3}[\\dXx]|\\d{15})(?![\\dXx])",
+            "phone_pattern": "(?<!\\d)(?:\\+?86(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?)?1\\d{2}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?\\d{4}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?\\d{4}(?!\\d)",
+            "ignored_points": [
+              173,
+              8203,
+              8204,
+              8205,
+              8288,
+              65279
+            ],
+            "space_points": [
+              11,
+              12,
+              133,
+              160,
+              5760,
+              8192,
+              8193,
+              8194,
+              8195,
+              8196,
+              8197,
+              8198,
+              8199,
+              8200,
+              8201,
+              8202,
+              8232,
+              8233,
+              8239,
+              8287,
+              12288
+            ],
+            "engine": "fold-entities-v4",
+            "entity_rules": {
+              "name": "((?:(?:出租人|承租人|出租方|承租方|甲方|乙方)(?:[（(](?:出租人|承租人|出租方|承租方|甲方|乙方)[）)])?(?:姓名|[（(]签字[）)])?|姓名|联系人|收款人|签字))(?:[ \\t]*[:：][ \\t]*|[ \\t]+)",
+              "person": "(?:\\[(?:甲方姓名|乙方姓名|姓名[0-9]+)\\]|(?:[\\u3400-\\u9fff]{1,16}(?:·[\\u3400-\\u9fff]{1,16}){1,3}|[\\u3400-\\u9fff]{2,4}?))(?=$|(?:身份证(?:号码|号)?|证件(?:号码|号)?|联系(?:电话|方式|地址)|电话|手机(?:号码|号)?|住址|地址|签字|甲方|乙方|租金|押金|建筑面积|日期)|签约|[和及与](?=[ \\t]*(?:[\\u3400-\\u9fff]{2}|\\[))|[^\\u3400-\\u9fffA-Za-z·])",
+              "join": "(?:[ \\t]*[、，,；;/／][ \\t]*[和及与]?[ \\t]*|[ \\t]*[和及与][ \\t]*|[ \\t]+)",
+              "line": "[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*",
+              "continuation": "[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*(?=(?!(?:的?房屋|出租给|租给|交房|入住|产权|违约|附件|期限|交付|房屋建筑面积|建筑面积|使用面积|套内面积|面积|月租|年租|租金|押金|租期|租赁期|日期|起租|电话|手机|证件|身份证|联系|房租|总价|建筑|房屋面积|楼面面积|户型|用途|每月|计租|付款|滞纳金|违约金|(?:身份证(?:号码|号)?|证件(?:号码|号)?|联系(?:电话|方式|地址)|电话|手机(?:号码|号)?|住址|地址|签字|甲方|乙方|租金|押金|建筑面积|日期)|(?:自|于)?[0-9０-９]{4}[-年/.]|[0-9０-９]+(?:[.．][0-9０-９]+)?(?:平方米|㎡|元|%|％|天|个月)))(?:[A-Za-z0-9]{1,8}(?:号|栋|幢|楼|单元|室|层)|[\\u3400-\\u9fff]{1,24}(?:路|街|巷|区|县|镇|村|小区|号|栋|室)))",
+              "id_run": "(?:身份证|证件)(?:号码|号)?[ \\t]*[:：]?[ \\t]*([0-9Xx]{19,})",
+              "adjacent": "(?<![0-9])[0-9]{6}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?[0-9]{8}(?:(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4}))?[0-9]{3}[Xx]$",
+              "residual": "\\[详细地址\\][ \\t\\r\\n]*(?:[\\u3400-\\u9fff]{1,32}(?:路|街|巷|小区)|[A-Za-z0-9]+[ \\t]*(?:室|号|楼|栋|幢|层|单[ \\t]*元))|\\[(?:甲方姓名|乙方姓名|姓名[0-9]+)\\]·",
+              "non_name": "^(?:恒大|碧桂园|链家|自如|贝壳|我爱我家|龙湖|保利)$|^(?:双方|证件|编号|手机|住址|受托人|经办人|附件|期限|委托|特别约定|按期|协商|配合|履行|办理|安排|缴纳|验收|提供|核实|确认|租赁|交房|入住|产权|违约|联系人|收款人|通讯地址|维修|返还|另行通知|某某|万科|管理|清洁|修缮|支付|押金|租金|面积|日期|滞纳金|违约金|出租方|承租方|签约|交付|按月|每月|每年|租期|请|可在|建议|可以|要求|核对|需核对|需确认|有权|请核对|请确认|应当|应付|应支付|应于|房东|租客|租户|不得|负责|须|同意|支付|承担|签署|签字|签名|盖章|姓名|电话|地址|身份证|房屋|示例|个人信息|真实姓名|双方姓名|联系方式|具体地址|出租人|承租人|甲方|乙方|未填|无此|不详|待定|空白|租赁|退还|按约|提前)|(?:地产|集团|中介|公寓|置业|房产|物业|居委会|公司|企业|中心|机构|银行|单位|所有人)$",
+              "before": "(?:^|[ \\t\\r\\n，。；、,;|（(：:]|收到|通知|支付给|交给|退给|转给|向|由|与|给|及|和|请|为|对)$",
+              "after": "^(?:$|[ \\t\\r\\n，。；、,;|）)]|应|须|支付|收到|收取|退还|承担|签署|负责|同意|有权|不得|将|已|确认|签收|通知|交付|交纳|缴纳|出具|向|与|给|履行|提出)",
+              "address": "(?:房屋(?:所在地|地址|坐落(?:于|在)?|位于)|坐落于|位于|通讯地址|联系地址|详细地址|地址|住址|住所地?)[ \\t]*[:：]?[ \\t]*(?:[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*)?",
+              "region": "^(?:香港特别行政区|澳门特别行政区|[\\u3400-\\u9fff]{2,8}?(?:省|自治区))?(?:(?:\\r\\n|\\r|\\n)?(?:北京|天津|上海|重庆|杭州|广州|深圳|苏州|南京|成都|武汉|西安|郑州|宁波|青岛|厦门|福州|合肥|长沙|哈尔滨|沈阳|长春|石家庄|济南|太原|南昌|南宁|贵阳|昆明|海口|兰州|西宁|银川|呼和浩特|乌鲁木齐|拉萨|大连|无锡|常州|东莞|佛山|温州|珠海|徐州|嘉兴|金华|绍兴|惠州|泉州|南通|中山|烟台|唐山|洛阳|绵阳|芜湖|桂林|台州|宁德|保定|廊坊)市)?",
+              "detail": "(?:(?!(?:的?房屋|出租给|租给|交房|入住|产权|违约|附件|期限|交付|房屋建筑面积|建筑面积|使用面积|套内面积|面积|月租|年租|租金|押金|租期|租赁期|日期|起租|电话|手机|证件|身份证|联系|房租|总价|建筑|房屋面积|楼面面积|户型|用途|每月|计租|付款|滞纳金|违约金|(?:身份证(?:号码|号)?|证件(?:号码|号)?|联系(?:电话|方式|地址)|电话|手机(?:号码|号)?|住址|地址|签字|甲方|乙方|租金|押金|建筑面积|日期)|(?:自|于)?[0-9０-９]{4}[-年/.]|[0-9０-９]+(?:[.．][0-9０-９]+)?(?:平方米|㎡|元|%|％|天|个月)))[\\u3400-\\u9fffA-Za-z0-9０-９\\-#号 \\t]){1,512}",
+              "structure": "(?:[\\u3400-\\u9fff]{1,12}(?:市|区|县|街道|乡|镇|村|路|巷|弄|小区|花园|公寓)|[0-9０-９]+(?:号|栋|楼|幢|室|单元))",
+              "generic": "^(?:人民法院|法院|房屋所在地|所在地|有关|约定|该|本市|本区|小区内|同一|附近|示例|不详|未填|待定)"
+            },
+            "replacements": {
+              "phone": "***",
+              "id": "***",
+              "address": "[详细地址]",
+              "甲方": "[甲方姓名]",
+              "乙方": "[乙方姓名]",
+              "name": "[姓名N]"
+            },
+            "replacement": "***",
+            "char_map": {
+              "11": " ",
+              "12": " ",
+              "133": " ",
+              "160": " ",
+              "5760": " ",
+              "8192": " ",
+              "8193": " ",
+              "8194": " ",
+              "8195": " ",
+              "8196": " ",
+              "8197": " ",
+              "8198": " ",
+              "8199": " ",
+              "8200": " ",
+              "8201": " ",
+              "8202": " ",
+              "8232": " ",
+              "8233": " ",
+              "8239": " ",
+              "8287": " ",
+              "12288": " ",
+              "65336": "X",
+              "65368": "x"
+            },
+            "separator_pattern": "(?:[ \\t\\u00a0\\u202f\\u3000]{1,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}-[ \\t\\u00a0\\u202f\\u3000]{0,4}|[ \\t\\u00a0\\u202f\\u3000]{0,4}(?:\\r\\n|\\r|\\n)[ \\t\\u00a0\\u202f\\u3000]{0,4})"
+          });
           const exportState = viewProxy(()=>activePractice.value.export);
           const reviewElapsed = ref(0);
           const negotiationElapsed=computed({get:()=>negotiation.elapsed,set:v=>negotiation.elapsed=v});
@@ -1266,7 +1742,64 @@
             landlord: '模拟房东', rule_score: '规则试算', retry: '重写', completed: '会话结束', context:'审查上下文检查' };
           const traceStatusLabels = { completed: '已完成', failed: '失败', retry: '需重写', needs_review: '待复核' };
           const scenarioLabels = { deposit: '押金扣留', maintenance: '维修责任', early_termination: '提前退租' };
-          const riskLabels = { HIGH: '高风险', MEDIUM: '中风险', LOW: '低风险', NONE: '未标出风险' };
+          // Classify only the quoted text. Ambiguous clauses keep a neutral heading.
+          const riskTopics = [
+            ['提前退租', /提前.{0,6}(?:退租|退房)|(?:乙方|承租人).{0,12}提前(?:解除|解约)/],
+            ['提前收房', /提前.{0,6}(?:收回房屋|收房)|(?:甲方|出租人).{0,12}提前(?:解除|解约)/],
+            ['押金退还', /(?:押金|保证金).{0,16}(?:退还|返还|不退)|(?:退还|返还).{0,8}(?:押金|保证金)/],
+            ['租金支付', /(?:租金|房租).{0,6}(?:支付|交纳|缴纳)|(?:支付|交纳|缴纳).{0,6}(?:租金|房租)|押一付三/],
+            ['房屋维修', /维修|修缮|修理/],
+            ['退房交接', /退房交接|退租交接|退房时|交还房屋|退房验收/],
+            ['费用承担', /水电费|水费|电费|燃气费|物业费|物业管理费|费用.{0,8}承担/],
+            ['转租约定', /转租|转借/],
+          ];
+          function riskTopic(text){
+            const quote=text.replace(/\s+/g,'');
+            const hits=new Set(riskTopics.filter(([,pattern])=>pattern.test(quote)).map(([topic])=>topic));
+            if(/(?:交接单|交割清单)[^。；]{0,40}(?:完好|交付完成|验收合格)|交付验收|交房验收/.test(quote))hits.add('交付验收');
+            if(/续租|续签租赁合同|继续承租/.test(quote))hits.add('续租约定');
+            if(/看房|带看房屋/.test(quote))hits.add('看房配合');
+            if(/逾期(?:支付|付款|付租|缴租|缴纳租金)|滞纳金|逾期[^。；]{0,12}违约金/.test(quote))hits.add('逾期违约');
+            if(/(?:解约|解除合同|合同解除)[^。；]{0,24}(?:腾退|搬离)/.test(quote))hits.add('解约腾退');
+            if(/(?:从|在)(?:乙方)?(?:押金|保证金)(?:中|内)?(?:直接)?(?:核扣|扣除|扣减|抵扣)|(?:押金|保证金)(?:作为[^，。；]{1,10}|用于|用作)?(?:抵扣|核扣|扣减)|(?:扣除|扣减|扣留)(?:部分|全部)?(?:押金|保证金)/.test(quote))hits.add('押金扣减');
+            if(/(?:押金|保证金)[^。；]{0,32}剩余部分[^。；]{0,8}(?:退还|返还)/.test(quote))hits.add('押金退还');
+            if(/(?:租赁期满|合同终止|合同正常终止)[^。；]{0,40}房屋验收/.test(quote))hits.add('退房交接');
+            if(/缴租|付租(?!金|赁)/.test(quote))hits.add('租金支付');
+            if(/办理换租|申请换租/.test(quote))hits.add('转租约定');
+
+            // 只消除能从原句确定为条件、计价依据或附属费用的候选。
+            if(hits.has('转租约定') && /提前退租[^。；]{0,40}(?:申请(?:办理)?|办理)(?:转租|换租)/.test(quote)){
+              hits.delete('提前退租');
+            }
+            if(hits.has('提前退租') && /提前退租[^。；]{0,48}(?:押金|保证金)[^，。；]{0,8}不(?:予)?退/.test(quote)){
+              hits.delete('押金退还');
+            }
+            if(hits.has('逾期违约') && /逾期(?:支付|付租|缴租|缴纳)/.test(quote)){
+              hits.delete('租金支付');
+            }
+            if(/支付(?:相当于)?[^，。；]{1,8}租金(?:的|作为)(?:违约金|更名|服务费)/.test(quote)){
+              hits.delete('租金支付');
+            }
+            if(hits.has('房屋维修') && /(?:维修|修缮|修理)(?:责任和换新|产生的)?费用[^。；]{0,8}承担/.test(quote)){
+              hits.delete('费用承担');
+            }
+            if(hits.has('押金退还')){
+              if(/(?:抵扣|扣除)[^。；]{0,32}剩余部分[^。；]{0,8}(?:退还|返还)/.test(quote))hits.delete('押金扣减');
+              if(/(?:结清|出账)[^。；]{0,36}(?:退还|返还)/.test(quote))hits.delete('费用承担');
+              if(/(?:退房|房屋验收)[^。；]{0,48}(?:退还|返还)/.test(quote))hits.delete('退房交接');
+            }
+            if(hits.has('押金扣减')){
+              if(/(?:退房时|退房验收)[^。；]{0,48}(?:从押金|从保证金|扣除押金|扣减押金)|(?:保洁|翻新)[^。；]{0,40}从(?:乙方)?(?:押金|保证金)/.test(quote))hits.delete('退房交接');
+              if(/维修(?:服务商|费)[^。；]{0,48}从(?:乙方)?(?:押金|保证金)/.test(quote) && !/维修责任|负责维修/.test(quote))hits.delete('房屋维修');
+            }
+            // Refine only explicit charges, leaving independent topics unresolved.
+            if(!/不|未|禁止|免收|取消|示例|例如|上限|按实际|据实|[“”「」]/.test(quote)){
+              if(hits.size===1&&hits.has('费用承担')&&/(?:电费按\d+(?:\.\d+)?元\/度|水费按\d+(?:\.\d+)?元\/吨)(?:结算|收取)/.test(quote))return '水电计价';
+              if([...hits].every(t=>t==='押金扣减'||t==='退房交接')&&
+                /(?:统一|固定)(?:从(?:乙方)?(?:押金|保证金)中)?(?:扣除|收取)\d+(?:\.\d+)?元(?:作为)?(?:深度)?保洁(?:费|及墙面折旧费)/.test(quote))return '固定保洁费';
+            }
+            return hits.size===1 ? hits.values().next().value : '合同约定';
+          }
           const scenarioGuidance = {
             deposit: '围绕押金扣减理由、费用凭证与返还时间准备沟通。',
             maintenance: '围绕损坏原因、维修责任、费用与处理时限准备沟通。',
@@ -1308,7 +1841,7 @@
             const file=files[0];
             if(!/\.(docx|pdf)$/i.test(file.name)){contractImport.error=importErrorLabels.UNSUPPORTED_FILE_TYPE;return;}
             if(file.size>10*1024*1024||!file.size){contractImport.error=importErrorLabels[file.size?'FILE_TOO_LARGE':'EMPTY_FILE'];return;}
-            invalidateContractImport();privacyNotice.value='';const epoch=importEpoch,revision=editRevision,nonempty=!!rawText.value.trim(),controller=new AbortController();
+            invalidateContractImport();maskCounts.value=operationCounts();const epoch=importEpoch,revision=editRevision,nonempty=!!rawText.value.trim(),controller=new AbortController();
             importController=controller;contractImport.state='loading';contractImport.notice='正在上传并提取文字…';
             let timedOut=false;importTimer=setTimeout(()=>{timedOut=true;controller.abort();},90000);
             try{
@@ -1335,12 +1868,10 @@
             const epoch=importEpoch,safe=redact(candidate.text);clearTimeout(maskTimer);
             contractImport.state='applying';contractRevealing.value=true;
             rawText.value=safe.text;lastBoundedContract=safe.text;editRevision++;
-            maskCounts.phone+=candidate.counts.phone+safe.counts.phone;maskCounts.id+=candidate.counts.id+safe.counts.id;
+            maskCounts.value=operationCounts(candidate,safe);
             contractImport.warnings=candidate.warnings;contractImport.wasOverLimit=charCount(safe.text)>5000;
             const d=candidate.document;contractImport.notice='已提取 '+(d.format==='pdf'?d.page_count+' 页':'Word 正文')+' · '+charCount(safe.text).toLocaleString('zh-CN')+' 字'+(d.table_count?' · 含 '+d.table_count+' 个表格':'')+'，请核对隐私与条款';
-            const phones=candidate.counts.phone+safe.counts.phone,ids=candidate.counts.id+safe.counts.id;
-            const masked=[phones?'手机号 '+phones+' 处':'',ids?'身份证号 '+ids+' 处':''].filter(Boolean).join('、');
-            inputError.value='';privacyNotice.value=(masked?'本次已在本机遮蔽'+masked+'。':'本次未发现规则可识别的号码。')+'尚未开始分析。请隐藏姓名、详细地址，并核对合同内容后再开始分析。';contractImport.candidate=null;
+            inputError.value='';contractImport.candidate=null;
             await nextTick();if(epoch===importEpoch){contractRevealing.value=false;contractImport.state='success';}
           }
           watch([editing,reviewVersionId],()=>{if(!editing.value)invalidateContractImport();},{flush:'sync'});
@@ -1350,14 +1881,221 @@
             ['source',sourceArrived],['task',taskArrived],['proposal-ink',proposalArrived]]);
           let decorationGeneration=0;
           let decorationsFocused=true;
-          let locationEpoch=0, locationObserver=null, locationTimer=null, locationScrollActive=false,locationScrollHost=null;
+          let locationEpoch=0, locationFrame=null, locationScrollHost=null;
                     let layoutObserver = null, layoutFrame = null;
           let layoutReady = false;
           const layoutDiagnostics = [];
           const waitTimers = new Map();
           const charCount = text => Array.from(text).length; // 与 Python 字符数口径一致
+          if(earlyContract){
+            if(charCount(earlyContract)<=20000){
+              const initial=redact(earlyContract);
+              rawText.value=lastBoundedContract=initial.text;
+              maskCounts.value=operationCounts(initial);
+              editRevision++;
+            }else inputError.value='编辑内容超过 20000 字，本次输入未接纳，请分段整理后再粘贴。';
+            earlyContract='';
+          }
           const validText = text => text.trim().length > 0 && charCount(text) >= 10 && charCount(text) <= 5000;
           const selectedClause = computed(() => results.value.find(item => item.clause_id === selectedClauseId.value) || null);
+          // Keep sentence boundaries in the source text, before expanding verified references.
+          function layoutExplanation(item,evidence){
+            const format=text=>formatLawReferences(text,item.evidence_ids,evidence);
+            const pairs={'“':'”','‘':'’','「':'」','『':'』','（':'）','(':')','【':'】','[':']','《':'》','"':'"'};
+            const stack=[],parts=[];
+            let sentence='',length=0,newLine=true,leadEnd=0;
+            function flush(){
+              if(!sentence)return;
+              const text=format(sentence);
+              const citation=/^\s*LAW-\d+/.test(sentence)&&!text.trimStart().startsWith('LAW-');
+              const contrast=/^\s*(?:但|然而|而)?(?:本条款?|该条款|本合同|该合同)(?:却|反而|仍要求|将本应)/.test(sentence);
+              const lead=sentence.slice(0,leadEnd||sentence.length);
+              // Only emphasize an explicit adverse action in the unquoted lead.
+              const tenantFault=/(?:承租人|租客|乙方)的?过错/.test(lead.replace(/非因(?:承租人|租客|乙方)的?过错/g,''));
+              const excluded=tenantFault||/[“”‘’「」『』"'《》]|例外|除外|不允许|不得|不再|并未|不予|不应|不包括|不适用|并非|(?:不|未|无需|无须|没有|不必)(?:要求|规定|免责|加重|排除|限制|免除|转嫁|扣除|放弃|收回|收房)/.test(lead);
+              // Attribute a waiver to its subject, not just any party mentioned earlier in the sentence.
+              const landlordExemption=/(?:甲方|出租人|房东)(?:提前(?:收房|收回房屋)(?:且|时)?)?(?:不|未|无需|无须|没有|不必)承担/.test(lead)
+                ||/(?:甲方|出租人|房东)提前(?:收房|收回房屋)(?:且|时)?免责/.test(lead);
+              const riskLead=/^\s*(?:但|然而|而)?(?:本项却允许(?:甲方|出租人|房东).*(?:提前收回|收回房屋|收房|扣除押金)|(?:本|该)约定将.+(?:转嫁给|转由|全部由)(?:承租人|租客|乙方)|(?:本|该)约定实际上排除(?:了)?(?:承租人|乙方|租客)的)/.test(lead);
+              const adverseAction=/承担|转嫁|排除|限制|免除|加重|放弃|扣除/.test(lead.replace(/(?:不|未|无需|无须|没有|不必)承担/g,''));
+              const focus=!excluded&&lead.length<=65&&(riskLead||contrast&&(landlordExemption||adverseAction))?format(lead):'';
+              if(newLine||citation||contrast||focus||length>=80||(length>=40&&length+text.length>120)){
+                parts.push({focus,body:text.slice(focus.length)});
+                length=0;
+              }else parts.at(-1).body+=text;
+              length+=text.length;
+              sentence='';leadEnd=0;newLine=false;
+            }
+            for(const ch of item.explanation){
+              if(ch==='\n'||ch==='\r'){
+                flush();newLine=true;continue;
+              }
+              if(ch===stack.at(-1))stack.pop();
+              else if(pairs[ch])stack.push(pairs[ch]);
+              if(!stack.length&&!leadEnd&&'，,；;。！？'.includes(ch))leadEnd=sentence.length;
+              sentence+=ch;
+              if(!stack.length&&'。！？!?'.includes(ch))flush();
+            }
+            flush();
+            return parts;
+          }
+          const explanationParts=computed(()=>selectedClause.value?layoutExplanation(selectedClause.value,evidenceById.value):[]);
+          // Review-only state. A clause ID is local to one accepted version.
+          const reviewMarks=['待处理','待协商','已核对','接受风险'];
+          const marksByClause=reactive(new Map());
+          const markKey=item=>reviewVersionId.value+':'+item.clause_id;
+          const reviewMark=item=>marksByClause.get(markKey(item))??reviewMarks[0];
+          function setReviewMark(mark){
+            const item=selectedClause.value;
+            if(!item||item.risk_level==='NONE'||!reviewMarks.includes(mark))return;
+            marksByClause.set(markKey(item),mark);
+          }
+          const reviewRisks=computed(()=>results.value.filter(item=>item.risk_level!=='NONE'));
+          const reviewTally=computed(()=>reviewMarks.map(label=>({
+            label,count:reviewRisks.value.filter(item=>reviewMark(item)===label).length
+          })).filter(entry=>entry.count));
+
+          const compareDialog=ref(null),comparison=ref(null);
+          function openComparison(){
+            if(comparison.value||compareDialog.value?.open)return;
+            const versions=successfulReviews.value.slice();
+            if(versions.length<2)return;
+            const current=versions.findIndex(v=>v.id===reviewVersionId.value);
+            const after=current<0?versions.length-1:Math.max(1,current);
+            comparison.value={versions,before:after-1,after,confirmed:false,rows:[]};
+            nextTick(()=>{
+              const dialog=compareDialog.value;
+              if(dialog&&!dialog.open)dialog.showModal();
+            });
+          }
+          function comparisonCounts(version){
+            return ['HIGH','MEDIUM','LOW'].map(level=>riskLabels[level]+' '+version.results.filter(item=>item.risk_level===level).length).join(' · ');
+          }
+          function changeComparison(side,index){
+            const state=comparison.value;
+            state[side]=index;
+            confirmComparison(false);
+          }
+          // Comparison keys only. Never use them as contract offsets or replace stored text.
+          function comparisonKey(text){
+            return text.trim().replace(/[ \t\r\n\u00a0\u3000]+/g,' ').replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu,'$1');
+          }
+          function uniqueIn(text,phrase){
+            const first=text.indexOf(phrase);
+            return first>=0&&first===text.lastIndexOf(phrase);
+          }
+          function comparisonEntries(version){
+            const body=comparisonKey(version.text);
+            const keys=version.results.map(item=>comparisonKey(item.original_clause));
+            return version.results.map((item,index)=>{
+              const raw=item.original_clause,key=keys[index];
+              let reason='';
+              if(!key||/\*{3}|\[(?:甲方姓名|乙方姓名|姓名[0-9]+|详细地址)\]/.test(raw))reason='原句含遮蔽内容或为空';
+              else if(!version.text.includes(raw))reason='原句无法在该版合同中定位';
+              else if(!uniqueIn(version.text,raw)||!uniqueIn(body,key)||keys.indexOf(key)!==keys.lastIndexOf(key))
+                reason='原句重复或排版归一后无法唯一定位';
+              return {item,index,key,reason};
+            });
+          }
+          function confirmComparison(checked){
+            const state=comparison.value;
+            state.rows=[];
+            state.confirmed=checked&&state.before<state.after;
+            if(!state.confirmed)return;
+            const older=comparisonEntries(state.versions[state.before]);
+            const newer=comparisonEntries(state.versions[state.after]);
+            state.rows=older.map(({item,key,reason})=>{
+              const exact=newer.find(entry=>entry.item.original_clause===item.original_clause);
+              const candidate=exact||newer.find(entry=>entry.key===key);
+              const blocked=reason||candidate?.reason;
+              if(!candidate||blocked)return {item,next:null,kind:'待人工对照',reason:blocked||'新版未检出相同原句'};
+              return {item,next:candidate.index,kind:exact?'原句一致':'仅排版差异',reason:''};
+            });
+          }
+          const newItems=computed(()=>comparison.value?.versions[comparison.value.after].results??[]);
+          const pairedIndexes=computed(()=>new Set(comparison.value?.rows.map(row=>row.next).filter(index=>index!==null)));
+          const comparisonSummary=computed(()=>{
+            const rows=comparison.value.rows;
+            return ['原句一致','仅排版差异','人工配对','待人工对照'].map(kind=>kind+' '+rows.filter(row=>row.kind===kind).length).join(' · ')
+              +' · 新版未配对 '+(newItems.value.length-pairedIndexes.value.size);
+          });
+          function pairManually(row,value){
+            if(value===''){
+              Object.assign(row,{next:null,kind:'待人工对照',reason:'已取消配对'});
+              return;
+            }
+            const next=Number(value);
+            if(!newItems.value[next]||pairedIndexes.value.has(next))return;
+            Object.assign(row,{next,kind:'人工配对',reason:''});
+          }
+
+          const checklistDialog=ref(null),checklist=ref(null);
+          function safeChecklistText(text){
+            // Keep credentials pasted into free text out of both preview and clipboard.
+            return redact(text
+              .replace(/(?:[\w-]*api[_ -]?key|review_context_id|authorization|bearer)["']*\s*[:=：]?\s*(?:bearer\s+)?["']*[^\s"'，。；,;]+/gi,'[已遮蔽]')
+              .replace(/\bsk-[a-z0-9_-]{6,}/gi,'[已遮蔽]')).text;
+          }
+          function checklistField(value){
+            // One escaped paragraph per field, never executable Markdown from contract text.
+            return safeChecklistText(value).replace(/[\r\n]+/g,' ').replace(/([\\\x60*_[\]<>~|])/g,'\\$1');
+          }
+          function openChecklist(){
+            if(checklist.value||checklistDialog.value?.open)return;
+            const version=successfulReviews.value.findIndex(v=>v.id===reviewVersionId.value)+1;
+            if(!version||!privacyReady.value)return;
+            const record=successfulReviews.value[version-1];
+            const tally=reviewTally.value.map(({label,count})=>label+' '+count).join(' · ');
+            const lines=['# 智租博弈 · 签约前核对清单','','第 '+version+' 次分析', '',tally||'本次未标出风险。'];
+            const groups=[['仍需关注',['待处理','待协商']],['已核对与接受风险',['已核对','接受风险']]];
+            for(const [title,marks] of groups){
+              lines.push('','## '+title);
+              const items=reviewRisks.value.filter(item=>marks.includes(reviewMark(item)));
+              if(!items.length)lines.push('','暂无。');
+              for(const item of items){
+                lines.push('','### '+item.clause_id+' · '+riskTopic(item.original_clause)+' · '+riskLabels[item.risk_level]+' · '+reviewMark(item),'',
+                  '- 合同摘录：'+checklistField(item.original_clause),
+                  '- 风险说明：'+checklistField(formatLawReferences(item.explanation,item.evidence_ids,record.evidence)),
+                  '- 协商建议：'+checklistField(item.negotiation_tip));
+                if(!item.evidence_ids.length)lines.push('- 本条未引用具体法条，请人工核对。');
+                for(const id of item.evidence_ids){
+                  const law=record.evidence[id];
+                  lines.push(law?'- 引用法条：'+checklistField(law.law_name)+' '+checklistField(law.article_no)
+                    +' · 核验日期 '+law.verified_date+' · [权威来源]('+law.source_url+')'
+                    :'- 引用法条的核验信息暂不可用，请人工核对。');
+                }
+              }
+            }
+            lines.push('','---','','请对照合同全文人工核对。标记仅代表本人选择，不代表对方同意或风险消除。分享前请自查姓名、详细地址和其他私人信息。');
+            // Serialize now so the dialog never follows live edits or a later response.
+            checklist.value={version,text:safeChecklistText(lines.join('\n')),busy:false,notice:''};
+            nextTick(()=>{
+              const dialog=checklistDialog.value;
+              if(dialog&&!dialog.open)dialog.showModal();
+            });
+          }
+          async function copyChecklist(){
+            const owner=checklist.value;
+            if(!owner||owner.busy||!privacyReady.value)return;
+            const safe=safeChecklistText(owner.text);
+            if(safe!==owner.text){
+              owner.text=safe;
+              owner.notice='已补充遮蔽，请核对后再次复制。';
+              return;
+            }
+            owner.busy=true;
+            try{
+              await navigator.clipboard.writeText(safe);
+              if(checklist.value!==owner||!checklistDialog.value?.open)return;
+              owner.notice='清单已复制。';
+            }catch{
+              if(checklist.value!==owner||!checklistDialog.value?.open)return;
+              owner.notice='无法自动复制，已选中清单，请手动复制。';
+              const preview=document.getElementById('checklist-text');
+              preview.focus();
+              preview.select();
+            }finally{owner.busy=false;}
+          }
           const proposalEvidenceLabel=computed(()=>{
             const laws=new Map();let unavailable=false;
             for(const id of proposal.result?.evidenceIds||[]){const law=evidenceById.value[id];if(!law){unavailable=true;continue;}
@@ -1382,20 +2120,20 @@
           const recoveryState=computed(()=>negotiation.tx.state!=='unknown'?'none':negotiation.revision===negotiation.tx.snapshot.editorRevision?'unknown_same':'unknown_dirty');
           const canRecoverNegotiation=computed(()=>!composing.value&&negotiation.tx.state==='unknown'&&negotiationApi.status==='ready'&&activePractice.value.lifecycle!=='invalid');
           const proposalActionState = computed(() => {
-            const budget=`合计 ${proposalBudget.value} / 2000 字符`,issues=[];
-            if(proposalBudget.value>2000)issues.push(`${budget}，请删减 ${proposalBudget.value-2000} 字符后更新`);
+            const issues=[];
+            if(proposalBudget.value>2000)issues.push(`合计超出 ${proposalBudget.value-2000} 字`);
             const oversized=proposal.answers.map(answer=>{const retained=!currentQuestions.value.has(answer.question_id),items=groupedAnswers.value[retained?1:0].items;return {index:items.findIndex(item=>item.question_id===answer.question_id),retained,length:charCount(answer.text)};}).filter(answer=>answer.length>1000);
-            if(oversized.length){const first=oversized[0];issues.push(`${first.retained?'已保留信息中':'本次补充中'}第 ${first.index+1} 项回答为 ${first.length} / 1000 字符，请删减 ${first.length-1000} 字符${oversized.length>1?`；另有 ${oversized.length-1} 项回答超限，请逐项精简`:''}`);}
+            if(oversized.length){const first=oversized[0];issues.push(`${first.retained?'已保留信息中':'本次补充中'}第 ${first.index+1} 项超出 ${first.length-1000} 字${oversized.length>1?`；另有 ${oversized.length-1} 项回答超限，请逐项精简`:''}`);}
             const blocked=reason=>({allowed:false,reason});
-            if(issues.length)return blocked(issues.join('；')+'。已有内容完整保留。');
+            if(issues.length)return blocked(issues.join('；')+'。');
             if(!privacyReady.value)return blocked('隐私规则尚未就绪，请重新检查服务或刷新页面。');
             if(!reviewContextId.value)return blocked(results.value.length?'当前分析缺少草稿所需上下文，请重新分析合同。':'请先完成合同检查，再选择条款生成沟通草稿。');
             if(!selectedClause.value)return blocked('请先选择要沟通的合同条款。');
             if(proposal.pending)return blocked('正在生成参考稿，请等待本次结果。');
             if(proposal.revealing)return blocked('正在更新脱敏预览，请核对后再次执行。');
             if(composing.value)return blocked('请先完成当前文字输入。');
-            if(!proposal.goal.trim())return blocked('请先填写协商目标。');
-            return {allowed:true,reason:`${budget}，可${proposal.request?'重试同一草稿请求':'生成或更新参考稿'}。`};
+            if(!proposal.goal.trim())return blocked('请填写协商目标');
+            return {allowed:true,reason:''};
           });
           const canGenerateProposal = computed(() => proposalActionState.value.allowed);
           const sendState = computed(() => {
@@ -1540,37 +2278,210 @@
 
           function compilePrivacyPolicy(policy) {
             const points=value=>Array.isArray(value)&&value.length<=256&&value.every(n=>Number.isInteger(n)&&n>=0&&n<=0x10ffff);
-            if(!policy||policy.engine!=='fold-codepoint-v1'||typeof policy.version!=='string'||!policy.version||policy.version.length>80||policy.replacement!=='***'
+            if(!policy||policy.engine!=='fold-entities-v4'||typeof policy.version!=='string'||!policy.version||policy.version.length>80||policy.replacement!=='***'
               ||!points(policy.digit_zeros)||!policy.digit_zeros.includes(48)||!points(policy.ignored_points)||!points(policy.space_points)
               ||!policy.char_map||typeof policy.char_map!=='object'||Array.isArray(policy.char_map)||Object.keys(policy.char_map).length>256
               ||Object.entries(policy.char_map).some(([key,value])=>!/^\d+$/.test(key)||Number(key)>0x10ffff||typeof value!=='string'||value.length!==1||value.charCodeAt(0)>127)
               ||[policy.id_pattern,policy.phone_pattern,policy.separator_pattern].some(pattern=>typeof pattern!=='string'||!pattern||pattern.length>1024))throw new Error('incompatible-privacy-policy');
             let id,phone,leftDigit,rightDigit;try{id=new RegExp(policy.id_pattern,'g');phone=new RegExp(policy.phone_pattern,'g');leftDigit=new RegExp('[0-9](?:'+policy.separator_pattern+')?$');rightDigit=new RegExp('^(?:'+policy.separator_pattern+')?[0-9]');}catch{throw new Error('incompatible-privacy-policy');}
             if(id.test('')||phone.test(''))throw new Error('empty-privacy-pattern');
-            return Object.freeze({version:policy.version,zeros:[...policy.digit_zeros],ignored:new Set(policy.ignored_points),spaces:new Set(policy.space_points),map:{...policy.char_map},id,phone,leftDigit,rightDigit,replacement:policy.replacement});
+            const entities={},replacements=policy.replacements;
+            try{
+              for(const key of ['person','join','line','continuation','id_run','adjacent','residual','name','non_name','before','after','address','region','detail','structure','generic']){
+                const source=policy.entity_rules[key];
+                if(typeof source!=='string'||!source||source.length>1024)throw Error();
+                entities[key]=new RegExp(source,['name','address','id_run'].includes(key)?'g':
+                  ['person','join','line','continuation','detail'].includes(key)?'y':'');
+              }
+              entities.heading=new RegExp(policy.entity_rules.name,'y');
+              if(!entities.region.test('')||entities.address.test('')||entities.name.test('')||
+                 Object.entries({phone:'***',id:'***',name:'[姓名N]',address:'[详细地址]',甲方:'[甲方姓名]',乙方:'[乙方姓名]'}).some(([k,v])=>replacements[k]!==v))throw Error();
+            }catch{throw new Error('incompatible-privacy-policy');}
+            return Object.freeze({version:policy.version,entities,replacements,zeros:[...policy.digit_zeros],ignored:new Set(policy.ignored_points),spaces:new Set(policy.space_points),map:{...policy.char_map},id,phone,leftDigit,rightDigit,replacement:policy.replacement});
+          }
+          function addEntities(view,spans,rules){
+            // One UTF-16 unit per input code point in this shadow. Slice the
+            // untouched input only when rendering the accepted intervals.
+            const rx=rules.entities,labels=rules.replacements,occupied=new Uint8Array(view.length);
+            function claim(start,end){
+              if(occupied.subarray(start,end).includes(1))return false;
+              occupied.fill(1,start,end);return true;
+            }
+            for(const span of spans)claim(span.start,span.end);
+            function at(pattern,pos){
+              pattern.lastIndex=pos;
+              return pattern.exec(view)?.[0];
+            }
+            for(const match of view.matchAll(rx.address)){
+              const pos=match.index+match[0].length;
+              const region=view.slice(pos,pos+40).match(rx.region)[0];
+              let start=pos+region.length;
+              if(region)start+=at(rx.line,start)?.length||0;
+              let end=start;
+              for(let line=0;line<5;line++){
+                const part=at(rx.detail,end);
+                if(!part)break;
+                end+=part.length;
+                const more=at(rx.continuation,end);
+                if(!more)break;
+                if(line<4)end+=more.length;
+              }
+              if(at(rx.detail,end)||at(rx.continuation,end))continue;
+              const value=view.slice(start,end).replace(/[ \t]+$/,'');
+              if(!value||rx.generic.test(value)||!rx.structure.test(value.replace(/[ \t]/g,'')))continue;
+              end=start+value.length;
+              if(claim(start,end))spans.push({start,end,kind:'address',replacement:labels.address});
+            }
+            const roles=new Map(),occurrences=[];
+            for(const match of view.matchAll(rx.name)){
+              const label=match[1];
+              let pos=match.index+match[0].length;
+              while(pos<view.length){
+                const name=at(rx.person,pos);
+                if(!name||rx.non_name.test(name)||at(rx.heading,pos))break;
+                const end=pos+name.length;
+                if(!name.startsWith('[')&&claim(pos,end)){
+                  if(!roles.has(name))roles.set(name,new Set());
+                  for(const role of ['甲方','乙方'])if(label.includes(role))roles.get(name).add(role);
+                  occurrences.push({start:pos,end,name});
+                }
+                const sep=at(rx.join,end);
+                if(!sep)break;
+                pos=end+sep.length;
+              }
+            }
+            if(!roles.size)return;
+            const sizes=[...new Set([...roles.keys()].map(name=>name.length))].sort((a,b)=>b-a);
+            for(let start=0;start<view.length;start++){
+              if(occupied[start]||!rx.before.test(view.slice(Math.max(0,start-3),start)))continue;
+              for(const size of sizes){
+                const end=start+size,name=view.slice(start,end);
+                if(end<=view.length&&roles.has(name)&&rx.after.test(view.slice(end,end+3))&&claim(start,end)){
+                  occurrences.push({start,end,name});break;
+                }
+              }
+            }
+            const used=new Set(Array.from(view.matchAll(/\[姓名([0-9]+)\]/g),m=>m[1]));
+            const freq={甲方:Number(view.includes(labels.甲方)),乙方:Number(view.includes(labels.乙方))},aliases=new Map();let index=1;
+            for(const group of roles.values())for(const role of group)freq[role]++;
+            for(const {start,end,name} of occurrences.sort((a,b)=>a.start-b.start)){
+              if(!aliases.has(name)){
+                const group=roles.get(name),role=group.size===1?[...group][0]:null;
+                if(role&&freq[role]===1)aliases.set(name,labels[role]);
+                else{
+                  while(used.has(String(index)))index++;
+                  aliases.set(name,labels.name.replace('N',String(index++)));
+                }
+              }
+              spans.push({start,end,kind:'name',replacement:aliases.get(name)});
+            }
           }
           function redact(text) {
             const rules=privacyRules,chars=Array.from(text),normalized=[],indexMap=[];
             chars.forEach((char,index)=>{const point=char.codePointAt(0);if(rules.ignored.has(point))return;const zero=rules.zeros.find(z=>point>=z&&point<z+10),mapped=rules.map[point]??(rules.spaces.has(point)?' ':char);normalized.push(zero!==undefined?String(point-zero):mapped.length===1?mapped:'\uffff');indexMap.push(index);});
             // Detection shadow has an explicit map back to original code points.
-            const view=normalized.join(''),spans=[],counts={phone:0,id:0};
-            const bounded=match=>!rules.leftDigit.test(view.slice(Math.max(0,match.index-12),match.index))&&!rules.rightDigit.test(view.slice(match.index+match[0].length,match.index+match[0].length+12));
-            for(const match of view.matchAll(rules.id))if(bounded(match))spans.push({start:indexMap[match.index],end:indexMap[match.index+match[0].length-1]+1,kind:'id'});
-            for(const match of view.matchAll(rules.phone)){if(!bounded(match))continue;const start=indexMap[match.index],end=indexMap[match.index+match[0].length-1]+1;if(!spans.some(s=>start<s.end&&end>s.start))spans.push({start,end,kind:'phone'});}
+            const view=normalized.join(''),spans=[],counts={phone:0,id:0,name:0,address:0};
+            const occupied=new Uint8Array(view.length);
+            function add(start,end,kind){
+              if(occupied.subarray(start,end).includes(1))return;
+              occupied.fill(1,start,end);
+              spans.push({start,end,kind,replacement:rules.replacements[kind]});
+            }
+            const bounded=(s,m)=>!rules.leftDigit.test(s.slice(Math.max(0,m.index-12),m.index))&&
+              !rules.rightDigit.test(s.slice(m.index+m[0].length,m.index+m[0].length+12));
+            // Dynamic programming over the whole labelled run, mirroring
+            // _split_ids. Do not publish a partial cover for uncertain runs.
+            for(const match of view.matchAll(rules.entities.id_run)){
+              const run=match[1],size=run.length,base=match.index+match[0].length-size;
+              const widths=new Uint8Array(size+1);
+              const phone=run.slice(-11).match(rules.phone);
+              if(phone?.[0].length===11)widths[size-11]=11;
+              for(let pos=size-15;pos>=0;pos--){
+                for(const width of [18,15]){
+                  const end=pos+width;
+                  if(end>size||(end<size&&!widths[end]))continue;
+                  if(/^[0-9]+$/.test(run.slice(pos,width===18?end-1:end))){
+                    widths[pos]=width;break;
+                  }
+                }
+              }
+              if(!widths[0]){occupied.fill(1,base,base+size);continue;}
+              for(let offset=0;offset<size;offset+=widths[offset]){
+                const width=widths[offset];
+                add(base+offset,base+offset+width,width===11?'phone':'id');
+              }
+            }
+            for(const kind of ['id','phone']){
+              for(const match of view.matchAll(rules[kind])){
+                if(bounded(view,match))add(match.index,match.index+match[0].length,kind);
+              }
+            }
+            for(const item of spans.slice()){
+              let end=item.start;
+              while(end&&!occupied[end-1]&&/[Xx]/.test(view[end-1])){
+                const prefix=view.slice(Math.max(0,end-64),end),previous=prefix.match(rules.entities.adjacent);
+                if(!previous||!bounded(prefix,previous))break;
+                add(end-previous[0].length,end,'id');
+                end-=previous[0].length;
+              }
+            }
+            for(const {start,end} of spans)normalized.fill('*',start,end);
+            addEntities(normalized.join(''),spans,rules);
+            for(const span of spans){
+              span.start=indexMap[span.start];
+              span.end=indexMap[span.end-1]+1;
+            }
             spans.sort((a,b)=>a.start-b.start);const pieces=[];let offset=0;
-            for(const span of spans){pieces.push(chars.slice(offset,span.start).join(''),rules.replacement);offset=span.end;counts[span.kind]++;}
+            for(const span of spans){pieces.push(chars.slice(offset,span.start).join(''),span.replacement);offset=span.end;counts[span.kind]++;}
             pieces.push(chars.slice(offset).join(''));return {text:pieces.join(''),counts,spans};
           }
-          function maskedOffset(text,spans,utf16){const chars=Array.from(text),point=Array.from(text.slice(0,utf16)).length;let shift=0;
-            for(const span of spans){const start=chars.slice(0,span.start).join('').length,end=chars.slice(0,span.end).join('').length;if(point<span.start)break;if(point<span.end)return start+shift+3;shift+=3-(end-start);}return utf16+shift;}
+          function maskedOffset(text,spans,utf16){
+            const offsets=[0];
+            for(const ch of text)offsets.push(offsets.at(-1)+ch.length);
+            if(/[\uDC00-\uDFFF]/.test(text[utf16])&&/[\uD800-\uDBFF]/.test(text[utf16-1]))utf16++;
+            let shift=0;
+            for(const span of spans){
+              const start=offsets[span.start],end=offsets[span.end];
+              if(utf16<=start)break;
+              if(utf16<=end)return start+shift+span.replacement.length;
+              shift+=span.replacement.length-(end-start);
+            }
+            return utf16+shift;
+          }
           function queueEditorMask(kind,immediate=false){const owner=activePractice.value,p=clauseRecord().proposal,key=(kind==='message'?owner.key:clauseKey.value)+':'+kind;
             clearTimeout(editorMaskTimers.get(key));editorMaskTimers.set(key,setTimeout(()=>{editorMaskTimers.delete(key);if(composing.value)return;maskEditor(kind,owner,p);},immediate?0:500));}
-          function maskEditor(kind,owner,p){const record=kind==='message'?owner.negotiation:p,text=kind==='message'?record.draft:record.goal,safe=redact(text);let changed=false;
-            const el=document.getElementById(kind==='message'?'negotiation-draft':'proposal-goal'),visible=kind==='message'?activePractice.value===owner:clauseRecord().proposal===p;
-            const start=el?.selectionStart||0,end=el?.selectionEnd||0;
-            if(safe.text!==text){if(kind==='message')setMessage(owner,safe.text);else{p.goal=safe.text;p.revision++;invalidateProposal(p,owner.ownerKey);}changed=true;}
-            if(kind==='goal')for(const item of p.answers){const masked=redact(item.text).text;if(masked!==item.text){item.text=masked;p.revision++;invalidateProposal(p,owner.ownerKey);changed=true;}}
-            if(changed){record.revealing=true;record.notice='已在本机隐藏号码，请核对更新后的内容后再执行。';nextTick(()=>{record.revealing=false;if(visible&&document.activeElement===el&&el.value===safe.text)el.setSelectionRange(maskedOffset(text,safe.spans,start),maskedOffset(text,safe.spans,end));});}return changed;}
+          function restoreSelection(id,text,safe){
+            const el=document.getElementById(id);
+            if(!el||el!==document.activeElement||el.value!==text)return;
+            const start=maskedOffset(text,safe.spans,el.selectionStart);
+            const end=maskedOffset(text,safe.spans,el.selectionEnd),direction=el.selectionDirection;
+            nextTick(()=>{if(document.activeElement===el&&el.value===safe.text)el.setSelectionRange(start,end,direction);});
+          }
+          function maskEditor(kind,owner,p){
+            const message=kind==='message',record=message?owner.negotiation:p,reports=[];
+            const visible=message?activePractice.value===owner:clauseRecord().proposal===p;
+            function apply(item,key,id){
+              const text=item[key],safe=redact(text);
+              if(safe.text===text)return;
+              if(visible)restoreSelection(id,text,safe);
+              if(message)setMessage(owner,safe.text);
+              else item[key]=safe.text;
+              reports.push(safe);
+            }
+            if(message)apply(record,'draft','negotiation-draft');
+            else{
+              apply(p,'goal','proposal-goal');
+              for(const item of p.answers)apply(item,'text','answer-'+item.question_id);
+            }
+            if(!reports.length)return false;
+            if(message)record.notice='已在本机补充遮蔽，请核对后再执行。';
+            else{
+              p.revision++;invalidateProposal(p,owner.ownerKey);
+              p.maskCounts=operationCounts(...reports);p.notice='';
+            }
+            record.revealing=true;nextTick(()=>{record.revealing=false;});
+            return true;
+          }
           function startWait(key, elapsed) {
             stopWait(key);
             elapsed.value = 0;
@@ -1701,7 +2612,7 @@
                   if(!current())return;
                   const fields=previewFields(detail);if(!fields)throw new Error('invalid-preview');
                   for(const f of fields){if(f.field==='goal_text')p.goal=f.safe_text;else if(f.field==='answers'&&request.answers[f.index]){const a=p.answers.find(a=>a.question_id===request.answers[f.index].question_id);if(a)a.text=f.safe_text;}else throw new Error('invalid-field');}
-                  p.revision++;invalidateProposal(p,key);p.revealing=true;p.notice='服务端补充隐藏了号码，请检查目标和回答后再次生成。';nextTick(()=>p.revealing=false);return;}
+                  p.maskCounts=operationCounts(...fields);p.revision++;invalidateProposal(p,key);p.revealing=true;p.notice='服务端已补充遮蔽，请检查目标和回答后再次生成。';nextTick(()=>p.revealing=false);return;}
                 if([400,404,409,410,422,429].includes(response.status)){
                   const detail=await response.json().catch(()=>null);
                   if(!current())return;
@@ -1719,7 +2630,7 @@
               const retained=p.answers.filter(a=>a.text.trim()),known=new Set(retained.map(a=>a.question_id));
               p.answers=[...retained,...data.question_items.filter(q=>!known.has(q.question_id)).map(q=>({...q,text:'',question:q.text}))];p.retainedExpanded=false;p.editingAnswerId=null;
               // Retained entries keep their original question labels and IDs.
-              p.tx=newTx();p.notice='沟通草稿已就绪，可核对后复制或补充信息更新。';p.copyEpoch++;p.copyText='';p.copyNotice='';
+              p.tx=newTx();p.notice='';p.copyEpoch++;p.copyText='';p.copyNotice='';
               acceptProposalDecoration(request,key,data.replayed);
             }catch(error){if(current()){p.tx.state='unknown';p.error=error.publicMessage||'尚未收到有效参考稿，可重试同一草稿请求；修改目标或回答后将创建新请求。';}}
             finally{clearTimeout(timer);requestControllers.delete(controller);if(p.epoch===epoch){stopWait('proposal:'+key);proposalControllers.delete(key);if(p.tx.state==='inflight')p.tx.state='unknown';}}
@@ -1798,36 +2709,103 @@
           const quoteAssessments={supported:'有材料支持，仍需核对适用条件',unsupported:'当前材料不支持该主张',unclear:'信息不足，先澄清事实'};
           const quoteContract=computed(()=>(editing.value?rawText.value:submittedText.value).replace(/\r\n?/g,'\n'));
           const quoteOwnerKey=computed(()=>editing.value?'editor':'review:'+(reviewVersionId.value||'visible'));
-          function newQuoteRecord(){return {maskKey:newId(),landlordQuote:'',userGoal:'',contextNote:'',moreOpen:false,composing:false,composingField:'',pending:false,elapsed:0,error:'',notice:'',result:null,resultSnapshot:null,attempt:0,copying:false,copyText:'',copyNotice:'',copyEpoch:0};}
+          function newQuoteRecord(){return {maskCounts:operationCounts(),maskKey:newId(),landlordQuote:'',userGoal:'',contextNote:'',moreOpen:false,composing:false,composingField:'',pending:false,elapsed:0,error:'',notice:'',result:null,resultSnapshot:null,attempt:0,copying:false,copyText:'',copyNotice:'',copyEpoch:0};}
           watch(quoteOwnerKey,key=>{if(!quoteRecords.has(key))quoteRecords.set(key,newQuoteRecord());},{immediate:true,flush:'sync'});
           const quote=computed(()=>quoteRecords.get(quoteOwnerKey.value));
+          const replySources=computed(()=>{
+            const card=quote.value.result?.card;
+            if(!card)return {};
+            const counts={contract:0,law:0};
+            const links=new Map(card.grounds.map((source,index)=>{
+              const kind=source.kind,number=++counts[kind];
+              const multiple=card.grounds.some(other=>other!==source&&other.kind===kind);
+              const label=(kind==='law'?'法条依据':'合同约定')+(multiple?' '+number:'');
+              return [source.source_id,{index,label,title:source.title}];
+            }));
+            return Object.fromEntries(quoteStyles.map(({key})=>[key,card.replies[key].source_ids.map(id=>links.get(id))]));
+          });
+          function showReplySource(event,index){
+            // Stay within the rendered result, including when newer edits make it stale.
+            const card=event.currentTarget.closest('.quote-card');
+            const target=card.querySelectorAll('.quote-source')[index];
+            const panel=card.closest('#task-panel');
+            if(!target||!panel)return;
+            target.querySelector('details').open=true;
+            target.focus({preventScroll:true});
+            panel.scrollTop+=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-16;
+            const color=getComputedStyle(target).getPropertyValue('--accent-soft').trim();
+            target.animate([{backgroundColor:color},{backgroundColor:'transparent'}],{
+              duration:1400,easing:matchMedia('(prefers-reduced-motion: reduce)').matches?'steps(1,end)':'ease-in'
+            });
+          }
           // The view owns the label; strip only matching labels at the start of the summary.
           const quotePositionText=computed(()=>(quote.value.result?.card?.breakdown?.landlord_position||'').trim().replace(/^(?:(?:对方|房东|房主)主张\s*[:：]\s*)+/u,''));
           const quoteSignature=(owner=quote.value,contract=quoteContract.value)=>JSON.stringify([contract,owner.landlordQuote,owner.userGoal,owner.contextNote]);
           const quoteResultStale=computed(()=>!!quote.value.resultSnapshot&&quoteSignature()!==quote.value.resultSnapshot.signature);
+          const aiBoundary='AI 生成，仅供参考，不构成法律意见。发送前请核对事实与依据。';
           const quoteReadiness=computed(()=>{
-            if(!privacyReady.value)return '隐私规则尚未就绪，请重新检查服务。';
-            if(quote.value.pending)return '正在处理本次快照；你可以继续编辑，修改后的内容不会混入本次请求。';
-            if(quote.value.composing||contractComposing.value)return '请先完成当前文字输入。';
-            if(charCount(quoteContract.value)<10||!quoteContract.value.trim())return '请先在左侧提供至少10字的合同，无需先做风险审查。';
-            if(charCount(quoteContract.value)>5000)return '左侧合同超过5000字，请核对后精简；不会截断发送。';
-            if(!quote.value.landlordQuote.trim())return '粘贴房东原话即可开始，无需选择条款。';
-            if(charCount(quote.value.landlordQuote)>2000)return '房东原话超过2000字，请精简后提交。';
-            if(charCount(quote.value.userGoal)>300||charCount(quote.value.contextNote)>1000)return '请将目标控制在300字、背景控制在1000字以内。';
-            return '';
+            const blocked=(reason,visibleHint=reason)=>({allowed:false,reason,visibleHint});
+            if(!privacyReady.value)return blocked('隐私规则尚未就绪，请重新检查服务。');
+            if(quote.value.pending)return blocked('正在生成回复','');
+            if(quote.value.composing||contractComposing.value)return blocked('请先完成当前文字输入。','');
+            if(charCount(quoteContract.value)<10||!quoteContract.value.trim())return blocked('请先填写至少 10 字的合同。');
+            if(charCount(quoteContract.value)>5000)return blocked('合同超过 5000 字，请精简。');
+            if(!quote.value.landlordQuote.trim())return blocked('请填写房东原话','');
+            if(charCount(quote.value.landlordQuote)>2000)return blocked('房东原话超过 2000 字','');
+            if(charCount(quote.value.userGoal)>300||charCount(quote.value.contextNote)>1000)return blocked('目标限 300 字，背景限 1000 字。');
+            return {allowed:true,reason:'',visibleHint:''};
           });
-          const canAnalyzeQuote=computed(()=>!quoteReadiness.value);
+          const canAnalyzeQuote=computed(()=>quoteReadiness.value.allowed);
           const quoteMaskTimers=new Map();
-          function changeQuoteField(field,value){const owner=quote.value;owner[field]=value.replace(/\r\n?/g,'\n');owner.error='';owner.notice='';const key=owner.maskKey+':'+field;clearTimeout(quoteMaskTimers.get(key));if(!owner.composing)quoteMaskTimers.set(key,setTimeout(()=>{quoteMaskTimers.delete(key);maskQuoteField(field,owner);},500));}
-          function maskQuoteField(field,owner=quote.value){if(!privacyReady.value||owner.composing&&owner.composingField===field)return false;const safe=redact(owner[field]).text;if(safe===owner[field])return false;owner[field]=safe;owner.notice='已在本机隐藏号码，请核对当前内容后提交。';return true;}
+          const landlordLength=computed(()=>charCount(quote.value.landlordQuote));
+          function beginLandlordComposition(){
+            const owner=quote.value;
+            owner.composing=true;
+            owner.composingField='landlordQuote';
+            owner.landlordDraft=owner.landlordQuote;
+          }
+          function editLandlordQuote(input){
+            const owner=quote.value;
+            if(owner.composingField==='landlordQuote'){
+              owner.landlordDraft=input.value;
+              return;
+            }
+            // Keep the last accepted value intact until the entire edit fits.
+            if(input.value.length>40000||charCount(input.value)>20000){
+              input.value=owner.landlordQuote;
+              owner.editRejected=true;
+              return;
+            }
+            if(input.value!==owner.landlordQuote)owner.editRejected=false;
+            changeQuoteField('landlordQuote',input.value);
+          }
+          function endLandlordComposition(input){
+            const owner=quote.value;
+            owner.composing=false;
+            owner.composingField='';
+            owner.landlordDraft=null;
+            editLandlordQuote(input);
+            maskQuoteField('landlordQuote');
+          }
+          function changeQuoteField(field,value){const owner=quote.value;owner.maskCounts=operationCounts();owner[field]=value.replace(/\r\n?/g,'\n');owner.error='';owner.notice='';const key=owner.maskKey+':'+field;clearTimeout(quoteMaskTimers.get(key));if(!owner.composing)quoteMaskTimers.set(key,setTimeout(()=>{quoteMaskTimers.delete(key);maskQuoteField(field,owner);},500));}
+          function maskQuoteField(field,owner=quote.value,batch=null){
+            if(owner.composing&&owner.composingField===field)return false;
+            const text=owner[field],safe=redact(text);
+            if(safe.text===text)return false;
+            if(owner===quote.value)restoreSelection({landlordQuote:'landlord-quote',userGoal:'quote-goal',contextNote:'quote-context'}[field],text,safe);
+            owner[field]=safe.text;
+            if(batch)batch.push(safe);
+            else owner.maskCounts=operationCounts(safe);
+            return true;
+          }
           function finishQuoteComposition(field,value){quote.value.composing=false;quote.value.composingField='';changeQuoteField(field,value);maskQuoteField(field);}
           function quoteKeydown(event){if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();if(!event.isComposing&&!quote.value.composing&&canAnalyzeQuote.value)void analyzeQuote();}}
           async function checkQuoteApi(){
             if(quoteMetaPromise)return quoteMetaPromise;
             quoteMetaPending.value=true;
             quoteMetaPromise=(async()=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);requestControllers.add(controller);
-              try{const response=await fetch('/api/negotiation/quote-meta',{cache:'no-store',signal:controller.signal});const data=await response.json();if(!response.ok||data.schema_version!=='quote-v1'||data.limits?.contract_text!==5000||data.limits?.landlord_quote!==2000)throw Error('metadata');privacyRules=compilePrivacyPolicy(data.privacy_policy);privacyReady.value=true;return true;}
-              catch{privacyReady.value=false;return false;}
+              try{const response=await fetch('/api/negotiation/quote-meta',{cache:'no-store',signal:controller.signal});const data=await response.json();if(!response.ok||data.schema_version!=='quote-v1'||data.limits?.contract_text!==5000||data.limits?.landlord_quote!==2000)throw Error('metadata');privacyRules=compilePrivacyPolicy(data.privacy_policy);privacyIncompatible.value=false;privacyReady.value=true;return true;}
+              catch(error){privacyIncompatible.value=['incompatible-privacy-policy','empty-privacy-pattern'].includes(error?.message);privacyReady.value=false;return false;}
               finally{clearTimeout(timer);requestControllers.delete(controller);quoteMetaPending.value=false;quoteMetaPromise=null;}
             })();return quoteMetaPromise;
           }
@@ -1841,43 +2819,58 @@
             if(b.tactics.some(t=>!isRecord(t)||!text(t.label,20)||!text(t.detail,200)||!text(t.quote_span,200)||!snapshot.body.landlord_quote.includes(t.quote_span)))return null;
             if(card.grounds.some(g=>!isRecord(g)||!/^([CL])-\d{3,4}$/.test(g.source_id)||!['contract','law'].includes(g.kind)||!text(g.title,200)||!text(g.original_text,5000)||!text(g.application,200)||g.kind==='law'&&!quoteSourceUrl(g.source_url)))return null;
             const ids=new Set(card.grounds.map(g=>g.source_id));if(ids.size!==card.grounds.length)return null;
-            if(quoteStyles.some(style=>{const r=card.replies[style.key];return !isRecord(r)||!text(r.text,500)||!text(r.best_for,60)||!isStringList(r.source_ids)||r.source_ids.some(id=>!ids.has(id));}))return null;
+            // Match the service's internal-ID guard before any reply reaches the clipboard.
+            const internalId=/(?:^|[^A-Za-z0-9])(?:[CL]-\d{3,4}|LAW-\d+)(?![A-Za-z0-9])/;
+            if(quoteStyles.some(style=>{
+              const r=card.replies[style.key];
+              return !isRecord(r)||!text(r.text,500)||internalId.test(r.text)||!text(r.best_for,60)
+                ||!isStringList(r.source_ids)||new Set(r.source_ids).size!==r.source_ids.length||r.source_ids.some(id=>!ids.has(id));
+            }))return null;
             if(card.clarification_questions.some(q=>!text(q,100)))return null;
             if(data.status==='success'&&(card.clarification_questions.length||!['supported','unsupported'].includes(b.assessment))||data.status==='needs_context'&&(!card.clarification_questions.length||b.assessment!=='unclear'))return null;
             return data;
           }
           function applyQuotePreview(detail,snapshot,owner){
             if(detail?.code!=='PRIVACY_PREVIEW_REQUIRED'||!Array.isArray(detail.fields)||detail.privacy_policy_version!==privacyRules.version){void checkQuoteApi();return false;}
-            const names={landlord_quote:'landlordQuote',user_goal:'userGoal',context_note:'contextNote'};let applied=false;
+            const names={landlord_quote:'landlordQuote',user_goal:'userGoal',context_note:'contextNote'},reports=[];let applied=false;
             for(const item of detail.fields){if(typeof item.safe_text!=='string'||redact(item.safe_text).text!==item.safe_text)continue;
               if(item.field==='contract_text'){
-                if(quoteOwnerKey.value===snapshot.ownerKey&&quoteContract.value===snapshot.body.contract_text&&editing.value){rawText.value=item.safe_text;editRevision++;applied=true;}
-              }else{const field=names[item.field];if(field&&owner[field]===snapshot.body[item.field]){owner[field]=item.safe_text;applied=true;}}
+                if(quoteOwnerKey.value===snapshot.ownerKey&&quoteContract.value===snapshot.body.contract_text&&editing.value){rawText.value=lastBoundedContract=item.safe_text;maskCounts.value=operationCounts(item);editRevision++;applied=true;}
+              }else{const field=names[item.field];if(field&&owner[field]===snapshot.body[item.field]){owner[field]=item.safe_text;reports.push(item);applied=true;}}
             }
+            if(reports.length)owner.maskCounts=operationCounts(...reports);
             return applied;
           }
           async function analyzeQuote(){
             if(!canAnalyzeQuote.value)return;
-            const owner=quote.value;let masked=false;
-            for(const field of ['landlordQuote','userGoal','contextNote'])masked=maskQuoteField(field,owner)||masked;
-            const safeContract=redact(quoteContract.value).text;
-            if(safeContract!==quoteContract.value){if(editing.value){rawText.value=safeContract;editRevision++;}owner.notice='合同中发现新的号码，请在左侧核对后再次提交。';return;}
-            if(masked)return;
+            const owner=quote.value,reports=[];
+            for(const field of ['landlordQuote','userGoal','contextNote'])maskQuoteField(field,owner,reports);
+            if(reports.length)owner.maskCounts=operationCounts(...reports);
+            if(editing.value?maskContract():redact(quoteContract.value).text!==quoteContract.value){
+              owner.notice='请在左侧核对合同隐私后再次提交。';return;
+            }
+            if(reports.length)return;
             const snapshot={ownerKey:quoteOwnerKey.value,signature:quoteSignature(owner),body:{request_id:newId(),contract_text:quoteContract.value,landlord_quote:owner.landlordQuote,user_goal:owner.userGoal,context_note:owner.contextNote}};
             const attempt=++owner.attempt,controller=new AbortController(),started=performance.now();owner.pending=true;owner.elapsed=0;owner.error='';owner.notice='';owner.copyEpoch++;
             requestControllers.add(controller);const timer=setInterval(()=>owner.elapsed=Math.floor((performance.now()-started)/1000),250),timeout=setTimeout(()=>controller.abort(),50000);
             try{const response=await fetch('/api/negotiation/analyze-quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(snapshot.body),signal:controller.signal});const data=await response.json().catch(()=>null);if(owner.attempt!==attempt)return;
-              if(!response.ok){if(response.status===428){const applied=applyQuotePreview(data?.detail,snapshot,owner);owner.error=applied?'服务端已隐藏新增号码，请核对当前显示内容后再次提交。':'需要重新核对隐私；新编辑保留，请回到左侧编辑合同并重新检查服务。';return;}
+              if(!response.ok){if(response.status===428){const applied=applyQuotePreview(data?.detail,snapshot,owner);owner.error=applied?'服务端已补充遮蔽，请核对当前显示内容后再次提交。':'需要重新核对隐私；新编辑保留，请回到左侧编辑合同并重新检查服务。';return;}
                 if(response.status===502&&data?.detail?.code==='MODEL_OUTPUT_UNSAFE'){owner.error='本次回复触发内容安全规则，未予展示；请核对原话与诉求后再生成。';return;}
                 const errors={422:'字段或字数不符合要求，请核对后提交。',413:'请求内容过大，请精简后提交。',429:'请求过于频繁，请稍后再试。',502:'本次结果的结构、状态或引用未通过检查，输入与旧结果保留。可补充信息后重新生成。',503:'服务繁忙、依据或模型暂不可用，请保留输入后重试。',504:'等待模型超时；输入与旧结果保留，重新生成可能再次计费。'};
                 owner.error=serviceErrorHint(data?.detail?.code)||errors[response.status]||'本次分析未完成，请保留内容后重试。';return;}
               const accepted=readQuoteCard(data,snapshot);if(!accepted)throw Error('invalid-card');
               if(accepted.status==='out_of_scope'){owner.result=null;owner.resultSnapshot=null;owner.copyEpoch++;owner.copyText='';owner.copyNotice='';owner.notice='这段内容暂无法作为租房沟通分析，请补充与合同有关的原话。';return;}
               owner.result=accepted;owner.resultSnapshot=snapshot;owner.copyText='';owner.copyNotice='';
-              owner.notice=accepted.status==='needs_context'?'已生成三档澄清回复；可在补充情况中回答下方问题。':'三档回复已生成，可核对依据后复制。';
+              owner.notice=accepted.status==='needs_context'?'已生成三档澄清回复；可在补充情况中回答下方问题。':'';
               if(accepted.status==='needs_context'&&quote.value===owner&&quoteSignature(owner)===snapshot.signature)owner.moreOpen=true;
             }catch{if(owner.attempt===attempt)owner.error='未收到可确认的完整结果；输入与旧结果保留。请明确重新生成，可能再次计费。';}
             finally{clearInterval(timer);clearTimeout(timeout);requestControllers.delete(controller);if(owner.attempt===attempt)owner.pending=false;}
+          }
+          function jumpToQuoteSection(event){
+            const target=document.getElementById(event.currentTarget.getAttribute('aria-controls'));
+            if(!target)return;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'start',inline:'nearest',behavior:scrollBehavior()});
           }
           async function openQuoteContext(){quote.value.moreOpen=true;await nextTick();document.getElementById('quote-context')?.focus();}
           async function copyQuoteReply(style){const owner=quote.value,result=owner.result;if(!result?.card||owner.copying)return;const text=result.card.replies[style]?.text;if(!text)return;const epoch=++owner.copyEpoch;owner.copying=true;owner.copyText='';owner.copyNotice='';
@@ -1899,7 +2892,7 @@
               const metadata=await metadataResponse.json();
               if(!metadataResponse.ok||metadata.interaction_version!==4||metadata.privacy_policy_version!==metadata.privacy_policy?.version||!/^([a-f0-9]{32})$/.test(metadata.practice_epoch)||metadata.mode!=='fixed_offline')throw new Error('incompatible-metadata');
               const rules=compilePrivacyPolicy(metadata.privacy_policy);
-              privacyRules=rules;privacyReady.value=true;negotiationMeta.value=metadata;policyLoaded=true;
+              privacyRules=rules;privacyIncompatible.value=false;privacyReady.value=true;negotiationMeta.value=metadata;policyLoaded=true;
               // 只使用后端 OpenAPI 实际公布的唯一同源提交路径。
               const response = await fetch('/openapi.json', { cache: 'no-store', signal: discoveryController.signal });
               if (!response.ok) throw new Error('discovery');
@@ -1918,7 +2911,7 @@
               negotiationApi.status = 'unavailable';
               negotiationApi.endpoint = '';
               if(!policyLoaded)privacyReady.value=false;
-              if(['incompatible-metadata','incompatible-privacy-policy','empty-privacy-pattern'].includes(error?.message)){privacyReady.value=false;negotiationApi.note='网页与服务的隐私引擎或交互协议不兼容，请升级两端后重新检查；当前内容未发送。';}
+              if(['incompatible-metadata','incompatible-privacy-policy','empty-privacy-pattern'].includes(error?.message)){privacyIncompatible.value=true;privacyReady.value=false;negotiationApi.note='网页与服务的隐私引擎或交互协议不兼容，请升级两端后重新检查；当前内容未发送。';}
               else negotiationApi.note = '暂时无法确认谈判功能是否可用，请检查服务后重试。可先整理并导出清单。';
             } finally { clearTimeout(timer); discoveryController = null; negotiationApi.checking = false; }
           }
@@ -1976,7 +2969,7 @@
               const response=await fetch(negotiationApi.endpoint,{method:'POST',headers:snapshot.headers,cache:'no-store',credentials:'same-origin',signal:controller.signal,body:JSON.stringify(request)});
               if(!current())return;
               if(!response.ok){
-                if(response.status===428){const detail=(await response.json()).detail,fields=previewFields(detail);if(!fields||fields.length!==1||fields[0].field!=='user_input')throw new Error('invalid-preview');finish();if(n.revision===snapshot.editorRevision)setMessage(owner,fields[0].safe_text);else n.previewText=fields[0].safe_text;n.revealing=true;n.notice='服务端补充隐藏了号码，本轮未执行，请核对后重新提交。';nextTick(()=>n.revealing=false);return;}
+                if(response.status===428){const detail=(await response.json()).detail,fields=previewFields(detail);if(!fields||fields.length!==1||fields[0].field!=='user_input')throw new Error('invalid-preview');finish();if(n.revision===snapshot.editorRevision)setMessage(owner,fields[0].safe_text);else n.previewText=fields[0].safe_text;n.revealing=true;n.notice='服务端已补充遮蔽，本轮未执行，请核对后重新提交。';nextTick(()=>n.revealing=false);return;}
                 if(response.status===409){const detail=(await response.json()).detail;
                   if(['SESSION_INVALID','ROUND_CONFLICT'].includes(detail?.code)){owner.lifecycle='invalid';n.tx.state='unknown';n.error=detail.code==='SESSION_INVALID'?'本次练习所属服务实例或会话已失效，旧快照保留；可另开一次练习。':'练习轮次与本页不一致，旧快照保留；请另开一次练习。';if(detail.code==='SESSION_INVALID')await checkNegotiationApi();}
                   else if(detail?.code==='REQUEST_CONFLICT'){finish();n.error='请求编号已被不同内容使用，本次内容未提交；输入保留，可重新提交新编号。';}
@@ -2038,7 +3031,7 @@
             prepared=prepared===true;
             const owner=activePractice.value,negotiation=owner.negotiation,exportState=owner.export;
             if (!negotiation.scenario || composing.value || negotiation.pending || exportState.copying || prepared&&!negotiation.draft.trim()) return;
-            if(prepared){const safe=redact(negotiation.draft).text;if(safe!==negotiation.draft){setMessage(owner,safe);negotiation.notice='已在本机隐藏号码，请核对后再次点击复制。';return;}}
+            if(prepared){const safe=redact(negotiation.draft).text;if(safe!==negotiation.draft){setMessage(owner,safe);negotiation.notice='已在本机补充遮蔽，请核对后再次点击复制。';return;}}
             exportState.copying = true;
             exportState.notice = '';
             exportState.manualText = '';
@@ -2064,70 +3057,41 @@
 
           function editContract(){activePane.value='contract';editing.value=true;}
           function loadSample() {
+            maskCounts.value=operationCounts();
             invalidateContractImport();editRevision++;
-            // 案例合同中的埋雷测试版，使用脱敏后的纯文本。
-            rawText.value = `标准房屋租赁合同
+            // 合成示例合同在填入时按当前策略脱敏。
+            rawText.value = `房屋租赁合同
 
-出租人（甲方）：示例出租人　　证件类型及编号：身份证 ***
+出租人（甲方）：沈星
+身份证号：11010119880512001X
+联系电话：13800138001
 
-承租人（乙方）：示例承租人　　证件类型及编号：身份证 ***
+承租人（乙方）：林云舟
+身份证号：310101199908200024
+联系电话：13900139002
 
-根据国家有关法律、法规和本市有关规定，甲乙双方在平等、自愿的基础上，就房屋租赁的有关事宜达成协议如下：
+根据《中华人民共和国民法典》及相关规定，甲、乙双方经协商一致，订立本合同。
 
-第一条 房屋基本情况与租赁用途
+第一条 房屋基本情况
+甲方将位于北京市朝阳区云墨路88号星辰花园3号楼2单元501室的房屋出租给乙方居住使用，建筑面积68平方米，户型为两室一厅。签署本合同当日，沈星向林云舟交付房屋及钥匙，双方共同签署交割清单。
 
-（一）房屋坐落于【示例地址已隐去】，建筑面积85平方米。甲方保证出租房产权属清楚，若发生与甲方有关的产权纠纷或债权债务，由甲方负责清算并承担相关责任；若给乙方造成经济损失，甲方负责赔偿。
+第二条 租赁期限与租金支付
+（一）租赁期限自2026年10月1日起至2027年9月30日止，共计12个月。租赁期内月租金固定为人民币3800元，租金按“押一付三”方式支付，甲方在租赁期内不得以任何理由单方面上调租金。
+（二）押金为人民币3800元。林云舟支付押金后，沈星应出具收款凭证。租赁期满后，乙方结清费用并交还房屋，甲方在确认无异议后60个工作日内退还押金，具体退还时间由甲方另行通知。
 
-（二）租赁用途：居住。乙方保证在租赁期限内按约定用途合理使用房屋，不从事任何违法活动，不存放危险物品，不妨碍相邻住户的正常生活。
+第三条 费用承担
+租赁期间，房屋产生的水费、电费、燃气费、宽带费及物业管理费均由乙方承担。其中电费按1.2元/度结算，水费按6元/吨结算，物业费由乙方直接向甲方按月缴纳。
 
-第二条 租赁期限与交付
+第四条 转租与提前解约
+（一）租赁期内，未经甲方书面同意，乙方不得转租、分租或借住他人；若乙方因工作变动确需提前退租，须向甲方支付相当于两个月租金的违约金，且已交押金不予退还。
+（二）租赁期内，甲方如因个人原因需提前收回房屋，仅需提前3日口头通知乙方，乙方应无条件配合腾退，甲方不承担任何违约赔偿责任。
 
-（一）房屋租赁期自2026年10月10日至2027年1月9日，共计3个月。甲方应于2026年10月9日前将房屋按约定条件交付给乙方。《房屋交割清单》（见附件一）经甲乙双方交验签字并移交房门钥匙后视为交付完成。
+第五条 房屋维修与退房交接
+（一）租赁期间，房屋内所有家电、家具、水电管线及门窗设施的维修、更换费用，单次在500元以内的均由乙方自行承担；即便属于正常使用引起的自然损耗，乙方也应负责修复。
+（二）租赁期满退房时，无论房屋整洁程度如何，甲方统一从押金中扣除800元作为深度保洁及墙面折旧费。
 
-（二）乙方继续承租的，应提前30日向甲方提出续租要求，协商一致后双方重新签订房屋租赁合同。租赁期满或合同解除后，甲方有权收回房屋，甲乙双方应对房屋、附属设备设施及水电使用等情况进行验收，结清各自应当承担的费用。
-
-第三条 提前退租与合同变更
-
-（一）租赁期内，乙方因实习结束、学校安排等个人原因提前退租的，应提前30日通知甲方，已交剩余租金及押金一律不予退还，且需额外向甲方支付相当于两个月租金的违约金。
-
-（二）甲方若因房屋交易出售、直系亲属自住或房屋重大翻修等个人原因需提前收回房屋的，只需提前3天通过微信通知乙方，并退还乙方已预付的剩余租期租金，甲方不承担任何违约责任。
-
-第四条 租金、押金及日常费用
-
-（一）租金标准及支付方式：人民币2500元/月（大写：贰仟伍佰元整）。支付方式：银行转账，押一付三。乙方应于每个支付周期首月5日前足额支付租金。
-
-（二）押金：人民币2500元整（¥：2500元）。押金不可用作抵扣日常房租。租赁期满或合同解除后，房屋租赁押金除抵扣应由乙方承担的违约赔偿及欠费外，剩余部分应如数返还给乙方。
-
-（三）租赁期内，下列日常实际发生费用由乙方承担：(1)水费 (2)电费 (3)燃气费 (4)物业管理费 (5)宽带上网费 (6)电梯运行费。
-
-第五条 房屋使用与退房交接标准
-
-（一）未经甲方书面同意，乙方不得擅自改变房屋结构或拆卸改装室内设施，亦不得将承租房屋全部或部分转租、出借给第三人使用。
-
-（二）乙方应爱护使用租赁房屋及室内家具家电，因乙方人为过错造成损坏的，由乙方负责修复或照价赔偿。租赁期满退房时，乙方必须保证房屋及所有设施“整洁如新”，不得有任何使用痕迹。甲方有权在退房时直接从押金中扣除1000元作为深度保洁与墙面折旧补偿费。
-
-第六条 维修养护责任
-
-（一）租赁期间，甲方对房屋主体结构每隔6个月检查一次，乙方应予配合。房屋及其所有附属设施（含下水管道疏通、老旧电路跳闸、空调及热水器故障等）在租赁期间发生任何问题，无论是否属于自然损耗或老化，维修责任和换新费用均由乙方全额承担。
-
-第七条 不可抗力与法定免责
-
-（一）因不可抗力（如特大自然灾害、地震等）、政府拆迁改造或经房屋安全鉴定机构鉴定为危险房屋不能继续使用而导致合同解除的，甲乙双方互不承担违约责任，租金按实际使用天数结算，多退少补。
-
-第八条 其他约定与争议解决
-
-（一）其他约定事项：暂无补充约定事项。
-
-（二）本合同项下发生的争议，由双方当事人协商解决；协商不成的，依法向房屋所在地有管辖权的人民法院起诉。本合同生效后，双方对合同内容的变更或补充应采取书面形式作为附件，附件与本合同具有同等法律效力。
-
-（三）本合同（及附件）一式贰份，其中甲方执壹份，乙方执壹份，自双方签字盖章后生效。
-
-
-出租人（甲方）签章：____________　　　　承租人（乙方）签章：____________
-
-电话：____________　　　　电话：____________
-
-______年____月____日　　　　______年____月____日`;
+第六条 其他约定
+本合同一式两份，甲、乙双方各执一份，自签字之日起生效。`;
             inputError.value = '';editing.value=true;maskContract();lastBoundedContract=rawText.value;
           }
 
@@ -2171,11 +3135,10 @@ ______年____月____日　　　　______年____月____日`;
           function scrollBehavior() { return matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'; }
           function invalidateLocation(){
             locationEpoch++;
-            locationObserver?.disconnect();locationObserver=null;
-            clearTimeout(locationTimer);locationTimer=null;
-            if(locationScrollActive&&locationScrollHost)locationScrollHost.scrollTo({top:locationScrollHost.scrollTop,left:locationScrollHost.scrollLeft,behavior:'instant'});
+            cancelAnimationFrame(locationFrame);locationFrame=null;
+            if(locationScrollHost)locationScrollHost.scrollTo({top:locationScrollHost.scrollTop,behavior:'instant'});
             locationScrollHost=null;
-            locationScrollActive=false;stopCue('source',sourceArrived);
+            stopCue('source',sourceArrived);
           }
           // Match index plus anchor start disambiguate repeated/overlapping source.
           function locationIdentity(start){return JSON.stringify([reviewVersionId.value,selectedClauseId.value,activeMatch.value,start]);}
@@ -2185,19 +3148,34 @@ ______年____月____日　　　　______年____月____日`;
             const start=anchorStart??match.start,identity=locationIdentity(start),token=locationEpoch,selection=selectionEpoch;
             const isCurrent=()=>token===locationEpoch&&selection===selectionEpoch&&identity===locationIdentity(start)&&!editing.value&&taskPanel.value==='explanation'&&paneVisible('contract');
             await nextTick();if(!isCurrent())return;
-            const node=document.getElementById('source-'+start),host=document.getElementById('contract-scroll');if(!node||!host)return;
-            const visible=()=>{const r=node.getBoundingClientRect(),bounds=host.getBoundingClientRect();return r.bottom>bounds.top+12&&r.top<bounds.bottom-12;};
-            let emphasized=false;
-            const emphasize=()=>{if(!isCurrent()||emphasized)return;emphasized=true;locationObserver?.disconnect();locationObserver=null;cue('source',sourceArrived,380,{scope:'workspace',isCurrent});};
-            if(!scroll||visible()){emphasize();return;}
-            if('IntersectionObserver' in window){
-              locationObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))emphasize();},{root:host,rootMargin:'-12px 0px',threshold:0});
-              locationObserver.observe(node);
+            const host=document.getElementById('contract-scroll');if(!host)return;
+            const emphasize=()=>cue('source',sourceArrived,380,{scope:'workspace',isCurrent});
+            if(!scroll){emphasize();return;}
+            // Paragraphs and overlapping annotations can split one occurrence across many marks.
+            const fragments=[...host.querySelectorAll('#submitted-document mark.current')].filter(el=>
+              Number(el.dataset.start)<match.end&&Number(el.dataset.end)>match.start);
+            const rects=fragments.flatMap(el=>[...el.getClientRects()]).filter(r=>r.height>0);
+            if(!rects.length)return;
+            const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+            // The scrollport already excludes the dossier header and footer.
+            const viewport=host.getBoundingClientRect().top+host.clientTop,height=host.clientHeight;
+            const spare=height-(bottom-top),gap=spare<0?12:Math.min(12,spare/2);
+            if(top>=viewport+gap&&bottom<=viewport+height-gap){emphasize();return;}
+            const offset=spare<0?gap:spare/2;
+            const target=Math.max(0,Math.min(host.scrollHeight-height,host.scrollTop+top-viewport-offset));
+            locationScrollHost=host;
+            host.scrollTo({top:target,behavior:scrollBehavior()});
+            // A first intersection does not imply that the whole sentence has arrived.
+            const deadline=performance.now()+1200;
+            function checkArrival(){
+              const arrived=Math.abs(host.scrollTop-target)<=1;
+              if(isCurrent()&&!arrived&&performance.now()<deadline){
+                locationFrame=requestAnimationFrame(checkArrival);return;
+              }
+              locationFrame=null;locationScrollHost=null;
+              if(isCurrent()&&arrived)emphasize();
             }
-            locationScrollActive=true;locationScrollHost=host;
-            node.scrollIntoView({behavior:scrollBehavior(),block:'center',inline:'nearest'});
-            // Bounded observer lifetime, never a business timeout or an unlock.
-            locationTimer=setTimeout(()=>{if(!isCurrent())return;if(visible())emphasize();locationObserver?.disconnect();locationObserver=null;locationScrollActive=false;locationTimer=null;},1000);
+            checkArrival();
           }
           async function selectClause(id){
             switchSafely(async()=>{activePane.value='contract';ensureClauseRecord(reviewVersionId.value+':'+id);standalone.value=false;selectedClauseId.value=id;recommendClauseDirection();activeMatch.value=0;taskPanel.value='explanation';workspaceMode.value='dossier';editing.value=false;clearDecorations();document.getElementById('task-panel').scrollTop=0;
@@ -2249,6 +3227,7 @@ ______年____月____日　　　　______年____月____日`;
             }
             if(['reasoning_started','content_started','critic_started'].includes(event)){
               if(!Number.isInteger(data.attempt)||data.attempt!==p.attempt)throw new Error('invalid-attempt');
+              if(event==='reasoning_started')p.reasoningStart=reviewElapsed.value;
               p.stage=event;return;
             }
             throw new Error('unknown-review-event');
@@ -2331,13 +3310,13 @@ ______年____月____日　　　　______年____月____日`;
             const id=newId(),epoch=++reviewEpoch,revision=editRevision,displayIdentity=reviewDisplayIdentity();
             const record=reactive({id,text,revision,status:'pending',results:[],error:'',progress:{stage:'submitting',attempt:0,inputChecked:false,configurationCompleted:false,retrievalCompleted:false,candidateIds:[],candidateEvidence:{},terminal:null}});reviewVersions.set(id,record);
             lastReviewAttemptId.value=id;pendingReviewText.value=text;phase.value='reviewing';reviewError.value='';inputError.value='';editing.value=false;
-            if(!submittedText.value)submittedText.value=text;
+            if(!reviewVersionId.value)submittedText.value=text;
             startWait('review',reviewElapsed);const controller=new AbortController();reviewController=controller;
             requestControllers.add(controller);const timer=setTimeout(()=>controller.abort(),420000);
             try{
               const streamSupported=typeof ReadableStream!=='undefined'&&typeof TextDecoder!=='undefined';
               const response=await fetch('/api/review/analyze-detailed',{method:'POST',headers:{'Content-Type':'application/json','X-Interaction-Version':'4','Accept':streamSupported?'text/event-stream':'application/json'},cache:'no-store',credentials:'same-origin',signal:controller.signal,body:JSON.stringify({contract_text:text,top_k:4})});
-              if(response.status===428){const fields=previewFields((await response.json()).detail);if(!fields||fields.length!==1||fields[0].field!=='contract_text')throw new Error('preview');record.status='failed';if(editRevision===revision){rawText.value=fields[0].safe_text;editRevision++;}throw Object.assign(new Error(),{publicMessage:'服务端补充隐藏了号码，请核对合同编辑内容后重新分析。'});}
+              if(response.status===428){const fields=previewFields((await response.json()).detail);if(!fields||fields.length!==1||fields[0].field!=='contract_text')throw new Error('preview');record.status='failed';if(editRevision===revision){rawText.value=lastBoundedContract=fields[0].safe_text;maskCounts.value=operationCounts(...fields);editRevision++;}throw Object.assign(new Error(),{publicMessage:'服务端已补充遮蔽，请核对合同编辑内容后重新分析。'});}
               if(!response.ok){
                 const data=await response.json().catch(()=>null);
                 throw Object.assign(new Error(),{publicMessage:serviceErrorHint(data?.detail?.code)||'本次分析未完成，请稍后重试；你的内容仍然保留。'});
@@ -2439,14 +3418,18 @@ ______年____月____日　　　　______年____月____日`;
           });
           return {
             toolMode,setToolMode,selectProposalClause,openCommunicationWorkbench,copyProposalDraft,
-            quote,quoteStyles,quoteAssessments,quotePositionText,quoteMetaPending,quoteReadiness,canAnalyzeQuote,quoteResultStale,changeQuoteField,maskQuoteField,finishQuoteComposition,quoteKeydown,checkQuoteApi,quoteSourceUrl,analyzeQuote,openQuoteContext,copyQuoteReply,openQuoteWorkbench,
+            quote,quoteStyles,quoteAssessments,quotePositionText,quoteMetaPending,aiBoundary,quoteReadiness,canAnalyzeQuote,quoteResultStale,changeQuoteField,maskQuoteField,finishQuoteComposition,quoteKeydown,checkQuoteApi,quoteSourceUrl,analyzeQuote,jumpToQuoteSection,openQuoteContext,copyQuoteReply,openQuoteWorkbench,
             contractImport,overImportLimit,importBlocksAnalysis,validText,chooseContractFile,contractFileChosen,contractDragEnter,contractDragOver,contractDragLeave,contractFileDrop,cancelContractImport,applyContractImport,
             communicationDirections,communicationOnly,clauseRecordSource,directionGuidance,directionGoalHint,practiceScope,
-            expressionStyles,expressionStyleLabel,changeExpressionStyle,fitAnswerEditors,answerTooLong,proposalBudget,currentQuestions,groupedAnswers,retainedNeedsReview,answerExcerpt,toggleRetainedGroup,editRetainedAnswer,recoveryState,canRecoverNegotiation,recoverNegotiation,adoptPrivacyReplacement,changeAnswer,finishAnswerEdit,endAnswerComposition,privacyReady,negotiationMeta,composing,contractRevealing,activePractice,practiceSessions,selectPractice,newPractice,successfulReviews,readyReview,selectReview,reviewVersionId,reviewVersions,editing,pendingReviewText,oldVersion,taskPanel,scenarioChosen,openStandalone,setTask,selectScenario,contractInput,queueMask,contractComposing,finishContractComposition,beginComposition,endComposition,endChecklistComposition,changeMessage,changeGoal,rawText, submittedText, phase, maskCounts, inputError, privacyNotice,
+            expressionStyles,expressionStyleLabel,changeExpressionStyle,fitAnswerEditors,answerTooLong,proposalBudget,currentQuestions,groupedAnswers,retainedNeedsReview,answerExcerpt,toggleRetainedGroup,editRetainedAnswer,recoveryState,canRecoverNegotiation,recoverNegotiation,adoptPrivacyReplacement,changeAnswer,finishAnswerEdit,endAnswerComposition,privacyIncompatible,privacyReady,negotiationMeta,composing,contractRevealing,activePractice,practiceSessions,selectPractice,newPractice,successfulReviews,readyReview,selectReview,reviewVersionId,reviewVersions,editing,pendingReviewText,oldVersion,taskPanel,scenarioChosen,openStandalone,setTask,selectScenario,contractInput,queueMask,contractComposing,finishContractComposition,beginComposition,endComposition,endChecklistComposition,changeMessage,changeGoal,rawText, submittedText, phase, maskCounts, inputError,
             landlordState,advisorState,landlordPulse,advisorPulse,motionReady,lastSuccessfulEffect,
-            sourceArrived,taskArrived,proposalArrived,riskCounts,activeRiskFilter,riskFilters,filteredResults,selectionOutsideFilter,toggleRiskFilter,finishProposalCue,
-            results, evidenceById, reviewContextId, totalRisks, selectedClauseId, selectedClause, activeMatch, clauseMatches, documentParts,
-            currentReviewProgress, reviewStageText, reviewModelText, reviewStepState,
+            sourceArrived,taskArrived,proposalArrived,riskTopic,riskCounts,activeRiskFilter,riskFilters,filteredResults,selectionOutsideFilter,toggleRiskFilter,finishProposalCue,
+            results, evidenceById, reviewContextId, totalRisks, selectedClauseId, selectedClause, explanationParts, activeMatch, clauseMatches, documentParts,
+            replySources,showReplySource,
+            landlordLength,beginLandlordComposition,editLandlordQuote,endLandlordComposition,
+            reviewMarks,reviewMark,setReviewMark,reviewTally,checklistDialog,checklist,openChecklist,copyChecklist,
+            compareDialog,comparison,openComparison,changeComparison,comparisonCounts,confirmComparison,newItems,pairedIndexes,comparisonSummary,pairManually,
+            displayedReviewNumber, currentReviewProgress, reviewStageText, reviewModelText, reviewStepState,
             reviewError, health, healthLabel, negotiation, workspaceMode, activePane, keyboardNavigation, setActivePane, showTrace, spatialLayout, focusMode, traceExpanded, requestWaiting, allMatches, selectSource, enterNegotiation, returnToDossier, exitFocus, closeTrace, resultArrived, submissionRecorded, sendShortcutLabel, riskLabels, scenarioGuidance,
             charCount, submitAnalysis, editContract, loadSample,
             selectClause, moveMatch, showLatestResult, showNegotiationError, checkHealth,

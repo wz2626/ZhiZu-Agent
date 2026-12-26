@@ -61,6 +61,8 @@ def kb_search(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> KBSearchResponse:
     safe_query = mask_sensitive_text(request.query)
+    if len(safe_query) > 500:
+        raise HTTPException(422, detail="脱敏后查询超过 500 字。")
     indexed_count = 0
     try:
         with LawVectorStoreService(

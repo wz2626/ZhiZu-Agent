@@ -4,10 +4,13 @@ import json
 import os
 import re
 import stat
+from time import sleep
 
 from portable_files import checked, inventory
 
-BUNDLE = "智租博弈 Windows 绿色版"
+BUNDLE = "ZhiZu-Agent-Windows-Portable"
+LEGACY_BUNDLE = "智租博弈 Windows 绿色版"
+RETRY_DELAYS = (1, 2, 3, 4, 5)
 MANIFEST = "build-manifest.json"
 BUILD_ID = re.compile(r"[0-9]{8}-[0-9]{6}-[a-z0-9_]{8}")
 EMPTY_INDEX = re.compile(r"\.runtime/chroma_cloud/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
@@ -15,9 +18,14 @@ REQUIRED = {"启动智租博弈.bat", "配置模型服务.bat", "scripts/bootstr
             "python/python.exe", ".runtime/zhizu-bundled-kb.json", ".runtime/chroma_cloud/chroma.sqlite3"}
 
 
-def read_release(folder):
+def package_path(folder):
     checked(folder)
-    package = checked(folder / BUNDLE)
+    current = checked(folder / BUNDLE)
+    return current if current.exists() else checked(folder / LEGACY_BUNDLE)
+
+
+def read_release(folder):
+    package = package_path(folder)
     manifest = checked(package / MANIFEST)
     if not manifest.is_file():
         raise ValueError("没有构建清单")
@@ -35,7 +43,7 @@ def read_release(folder):
 
 def verified_tree(folder, expected):
     """Use disk paths only. Never interpret manifest keys as deletion targets."""
-    package = checked(folder / BUNDLE)
+    package = package_path(folder)
     if list(checked(folder).iterdir()) != [package]:
         raise ValueError("构建目录含额外内容")
     files, dirs = [], []
@@ -90,7 +98,7 @@ def prune(releases, current):
             # No rmtree: a file added after verification must survive cleanup.
             for path in files:
                 path.unlink()
-            (folder / BUNDLE / MANIFEST).unlink()
+            (dirs[-1] / MANIFEST).unlink()
             for path in dirs:
                 path.rmdir()
             folder.rmdir()
@@ -101,7 +109,27 @@ def prune(releases, current):
 
 def publish(work, releases):
     final = releases / work.name
-    work.rename(final)
+    expected = None
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        if os.path.lexists(final):
+            raise FileExistsError(f"目标已存在，未覆盖 {final}")
+        try:
+            if expected is not None:
+                verified_tree(work, expected)
+            work.rename(final)
+            break
+        except OSError as error:
+            if getattr(error, "winerror", None) not in (5, 32, 33):
+                raise
+            if attempt == len(RETRY_DELAYS):
+                print("发布重试已用尽，请检查目录占用或写入权限。保留工作目录", work, flush=True)
+                raise
+            if expected is None:
+                expected = read_release(work)[1]
+            delay = RETRY_DELAYS[attempt]
+            print(f"发布目录可能被占用，请关闭相关窗口。{delay} 秒后重试 "
+                  f"({attempt + 1}/{len(RETRY_DELAYS)})", flush=True)
+            sleep(delay)
     print("构建成功", final / BUNDLE, flush=True)
     try:
         prune(releases, final)

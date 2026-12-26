@@ -11,7 +11,7 @@ from time import monotonic
 from typing import Callable
 from uuid import uuid4
 
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import redact_pii, unsafe_output
 from backend.app.schemas.review import ReviewClauseResult, ReviewEvidence
 from backend.app.services.operation_store import OperationStore, OperationBusy
 
@@ -25,7 +25,7 @@ def _redacted_clause(clause: ReviewClauseResult) -> ReviewClauseResult:
     # cannot bypass the privacy boundary. Validation also detaches the lists.
     values = clause.model_dump()
     return ReviewClauseResult.model_validate({
-        key: redact_pii(value) if isinstance(value, str) else value
+        key: redact_pii(value) if isinstance(value, str) and unsafe_output(value) else value
         for key, value in values.items()
     })
 

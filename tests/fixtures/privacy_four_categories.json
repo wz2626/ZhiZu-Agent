@@ -1,0 +1,1020 @@
+{
+  "description": "纯虚构合成。目标契约，未运行引擎。所有输入预期二次扫描 safe_text 原样返回、零区间、零新增。spans 按原文 Unicode 码点左闭右开，caret_utf16 为原光标与处理后光标对。preserve 为必须逐字保留的片段。",
+  "cases": [
+    {
+      "id": "positive/roles",
+      "input": "出租人（甲方）：沈星\n承租人（乙方）：林云舟",
+      "safe_text": "出租人（甲方）：[甲方姓名]\n承租人（乙方）：[乙方姓名]",
+      "spans": [
+        {
+          "start": 8,
+          "end": 10,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 19,
+          "end": 22,
+          "kind": "name",
+          "replacement": "[乙方姓名]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 2,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/adjacent",
+      "input": "甲方姓名：沈星身份证号：00000000000000000X 电话：10000000001",
+      "safe_text": "甲方姓名：[甲方姓名]身份证号：*** 电话：***",
+      "spans": [
+        {
+          "start": 5,
+          "end": 7,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 12,
+          "end": 30,
+          "kind": "id",
+          "replacement": "***"
+        },
+        {
+          "start": 34,
+          "end": 45,
+          "kind": "phone",
+          "replacement": "***"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 1,
+        "name": 1,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/phone",
+      "input": "乙方：林云舟联系电话：10000000001",
+      "safe_text": "乙方：[乙方姓名]联系电话：***",
+      "spans": [
+        {
+          "start": 3,
+          "end": 6,
+          "kind": "name",
+          "replacement": "[乙方姓名]"
+        },
+        {
+          "start": 11,
+          "end": 22,
+          "kind": "phone",
+          "replacement": "***"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 0,
+        "name": 1,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/repeat",
+      "input": "甲方：沈星，乙方：林云舟。沈星收到林云舟支付的押金3000元后，应向林云舟出具收据。",
+      "safe_text": "甲方：[甲方姓名]，乙方：[乙方姓名]。[甲方姓名]收到[乙方姓名]支付的押金3000元后，应向[乙方姓名]出具收据。",
+      "spans": [
+        {
+          "start": 3,
+          "end": 5,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 9,
+          "end": 12,
+          "kind": "name",
+          "replacement": "[乙方姓名]"
+        },
+        {
+          "start": 13,
+          "end": 15,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 17,
+          "end": 20,
+          "kind": "name",
+          "replacement": "[乙方姓名]"
+        },
+        {
+          "start": 34,
+          "end": 37,
+          "kind": "name",
+          "replacement": "[乙方姓名]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 5,
+        "address": 0
+      },
+      "preserve": [
+        "押金3000元"
+      ]
+    },
+    {
+      "id": "positive/contacts",
+      "input": "联系人：苏小禾|收款人：顾岚。苏小禾应通知顾岚签收。",
+      "safe_text": "联系人：[姓名1]|收款人：[姓名2]。[姓名1]应通知[姓名2]签收。",
+      "spans": [
+        {
+          "start": 4,
+          "end": 7,
+          "kind": "name",
+          "replacement": "[姓名1]"
+        },
+        {
+          "start": 12,
+          "end": 14,
+          "kind": "name",
+          "replacement": "[姓名2]"
+        },
+        {
+          "start": 15,
+          "end": 18,
+          "kind": "name",
+          "replacement": "[姓名1]"
+        },
+        {
+          "start": 21,
+          "end": 23,
+          "kind": "name",
+          "replacement": "[姓名2]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 4,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/unassigned",
+      "input": "出租人：苏小禾\n承租人：顾岚",
+      "safe_text": "出租人：[姓名1]\n承租人：[姓名2]",
+      "spans": [
+        {
+          "start": 4,
+          "end": 7,
+          "kind": "name",
+          "replacement": "[姓名1]"
+        },
+        {
+          "start": 12,
+          "end": 14,
+          "kind": "name",
+          "replacement": "[姓名2]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 2,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/reserve",
+      "input": "联系人：[姓名1]，收款人：顾岚",
+      "safe_text": "联系人：[姓名1]，收款人：[姓名2]",
+      "spans": [
+        {
+          "start": 14,
+          "end": 16,
+          "kind": "name",
+          "replacement": "[姓名2]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 1,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/common",
+      "input": "甲方：高山。高山路沿线施工期间，高山应通知乙方。",
+      "safe_text": "甲方：[甲方姓名]。高山路沿线施工期间，[甲方姓名]应通知乙方。",
+      "spans": [
+        {
+          "start": 3,
+          "end": 5,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 16,
+          "end": 18,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 2,
+        "address": 0
+      },
+      "preserve": [
+        "高山路沿线"
+      ]
+    },
+    {
+      "id": "positive/municipality",
+      "input": "该房屋坐落于北京市星纸区云墨路8号3栋201室，建筑面积68.5平方米。",
+      "safe_text": "该房屋坐落于北京市[详细地址]，建筑面积68.5平方米。",
+      "spans": [
+        {
+          "start": 9,
+          "end": 23,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "preserve": [
+        "北京市",
+        "建筑面积68.5平方米"
+      ]
+    },
+    {
+      "id": "positive/no_separator",
+      "input": "房屋位于浙江省杭州市星纸区云墨路8号3栋201室建筑面积89㎡，月租金4200元。",
+      "safe_text": "房屋位于浙江省杭州市[详细地址]建筑面积89㎡，月租金4200元。",
+      "spans": [
+        {
+          "start": 10,
+          "end": 24,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "preserve": [
+        "浙江省杭州市",
+        "建筑面积89㎡",
+        "月租金4200元"
+      ]
+    },
+    {
+      "id": "positive/rent",
+      "input": "租赁房屋地址：星纸区云墨路8号3栋201室租金每月2500元。",
+      "safe_text": "租赁房屋地址：[详细地址]租金每月2500元。",
+      "spans": [
+        {
+          "start": 7,
+          "end": 21,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "preserve": [
+        "租金每月2500元"
+      ]
+    },
+    {
+      "id": "positive/pdf",
+      "input": "房屋坐落于广东省广州市星纸区云墨路8号\n3栋201室，面积72平方米。",
+      "safe_text": "房屋坐落于广东省广州市[详细地址]，面积72平方米。",
+      "spans": [
+        {
+          "start": 11,
+          "end": 26,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "preserve": [
+        "广东省广州市",
+        "面积72平方米"
+      ]
+    },
+    {
+      "id": "positive/table",
+      "input": "通讯地址：上海市星纸区云墨路8号3栋201室|押金：5000元",
+      "safe_text": "通讯地址：上海市[详细地址]|押金：5000元",
+      "spans": [
+        {
+          "start": 8,
+          "end": 22,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "preserve": [
+        "上海市",
+        "|押金：5000元"
+      ]
+    },
+    {
+      "id": "positive/mixed",
+      "input": "手机号：10000000001，身份证号：00000000000000000X",
+      "safe_text": "手机号：***，身份证号：***",
+      "spans": [
+        {
+          "start": 4,
+          "end": 15,
+          "kind": "phone",
+          "replacement": "***"
+        },
+        {
+          "start": 21,
+          "end": 39,
+          "kind": "id",
+          "replacement": "***"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 1,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/grouped",
+      "input": "电话：+86 100-0000-0001，证件：000000 00000000 000ｘ",
+      "safe_text": "电话：***，证件：***",
+      "spans": [
+        {
+          "start": 3,
+          "end": 20,
+          "kind": "phone",
+          "replacement": "***"
+        },
+        {
+          "start": 24,
+          "end": 44,
+          "kind": "id",
+          "replacement": "***"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 1,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "positive/all",
+      "input": "甲方：沈星，身份证号：00000000000000000X，电话：10000000001。房屋位于北京市星纸区云墨路8号3栋201室。租期自2027年1月1日至2027年12月31日，面积68㎡，月租金3500元，押金7000元，滞纳金每日1%。",
+      "safe_text": "甲方：[甲方姓名]，身份证号：***，电话：***。房屋位于北京市[详细地址]。租期自2027年1月1日至2027年12月31日，面积68㎡，月租金3500元，押金7000元，滞纳金每日1%。",
+      "spans": [
+        {
+          "start": 3,
+          "end": 5,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 11,
+          "end": 29,
+          "kind": "id",
+          "replacement": "***"
+        },
+        {
+          "start": 33,
+          "end": 44,
+          "kind": "phone",
+          "replacement": "***"
+        },
+        {
+          "start": 52,
+          "end": 66,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 1,
+        "name": 1,
+        "address": 1
+      },
+      "preserve": [
+        "2027年1月1日",
+        "2027年12月31日",
+        "面积68㎡",
+        "月租金3500元",
+        "押金7000元",
+        "滞纳金每日1%"
+      ]
+    },
+    {
+      "id": "negative/right",
+      "input": "甲方：有权提前收回房屋",
+      "safe_text": "甲方：有权提前收回房屋",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/company",
+      "input": "甲方：北京某某住房租赁有限公司",
+      "safe_text": "甲方：北京某某住房租赁有限公司",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/example",
+      "input": "出租人（甲方）：示例出租人",
+      "safe_text": "出租人（甲方）：示例出租人",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/hidden",
+      "input": "房屋坐落于【示例地址已隐去】",
+      "safe_text": "房屋坐落于【示例地址已隐去】",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/court",
+      "input": "由房屋所在地人民法院管辖。",
+      "safe_text": "由房屋所在地人民法院管辖。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/street",
+      "input": "高山路沿线施工，田野景观保持不变。",
+      "safe_text": "高山路沿线施工，田野景观保持不变。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/blank",
+      "input": "甲方：\n乙方：\n联系电话：",
+      "safe_text": "甲方：\n乙方：\n联系电话：",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/labels",
+      "input": "核对出租人姓名、身份证号及房屋地址",
+      "safe_text": "核对出租人姓名、身份证号及房屋地址",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/city",
+      "input": "房屋位于浙江省杭州市。",
+      "safe_text": "房屋位于浙江省杭州市。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/duty",
+      "input": "乙方：应当按时缴纳房租。",
+      "safe_text": "乙方：应当按时缴纳房租。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/table",
+      "input": "姓名 | 身份证号 | 住所 | 电话",
+      "safe_text": "姓名 | 身份证号 | 住所 | 电话",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "negative/facts",
+      "input": "租期2027-03-01至2028-02-29，建筑面积89.25平方米，租金3,000元/月，押金6000元，滞纳金按日0.05%。",
+      "safe_text": "租期2027-03-01至2028-02-29，建筑面积89.25平方米，租金3,000元/月，押金6000元，滞纳金按日0.05%。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      },
+      "preserve": [
+        "2027-03-01",
+        "2028-02-29",
+        "建筑面积89.25平方米",
+        "租金3,000元/月",
+        "押金6000元",
+        "0.05%"
+      ]
+    },
+    {
+      "id": "stable/roles",
+      "input": "甲方：[甲方姓名]，乙方：[乙方姓名]。联系人：[姓名12]",
+      "safe_text": "甲方：[甲方姓名]，乙方：[乙方姓名]。联系人：[姓名12]",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "stable/address",
+      "input": "房屋位于北京市[详细地址]，联系电话：***，身份证号：***。",
+      "safe_text": "房屋位于北京市[详细地址]，联系电话：***，身份证号：***。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "stable/mixed",
+      "input": "[甲方姓名]收到[乙方姓名]的押金，地址：[详细地址]，电话：***。",
+      "safe_text": "[甲方姓名]收到[乙方姓名]的押金，地址：[详细地址]，电话：***。",
+      "spans": [],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 0
+      }
+    },
+    {
+      "id": "caret/grow",
+      "input": "🏠甲方：沈星签约",
+      "safe_text": "🏠甲方：[甲方姓名]签约",
+      "spans": [
+        {
+          "start": 4,
+          "end": 6,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 1,
+        "address": 0
+      },
+      "caret_utf16": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          9,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "caret/multiple",
+      "input": "甲方：沈星📞电话：10000000001。",
+      "safe_text": "甲方：[甲方姓名]📞电话：***。",
+      "spans": [
+        {
+          "start": 3,
+          "end": 5,
+          "kind": "name",
+          "replacement": "[甲方姓名]"
+        },
+        {
+          "start": 9,
+          "end": 20,
+          "kind": "phone",
+          "replacement": "***"
+        }
+      ],
+      "counts": {
+        "phone": 1,
+        "id": 0,
+        "name": 1,
+        "address": 0
+      },
+      "caret_utf16": [
+        [
+          3,
+          3
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          10,
+          14
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          22,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "caret/shrink",
+      "input": "🏠地址：星纸区云墨路8号3栋201室。",
+      "safe_text": "🏠地址：[详细地址]。",
+      "spans": [
+        {
+          "start": 4,
+          "end": 18,
+          "kind": "address",
+          "replacement": "[详细地址]"
+        }
+      ],
+      "counts": {
+        "phone": 0,
+        "id": 0,
+        "name": 0,
+        "address": 1
+      },
+      "caret_utf16": [
+        [
+          2,
+          2
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          20,
+          12
+        ]
+      ]
+    }
+  ],
+  "guard_description": "分别检查最终出口和模型输出中的单个字符串，只判隐私层，allow=false 须阻断。",
+  "guards": [
+    {
+      "id": "egress/labels",
+      "text": "核对出租人姓名、身份证号及房屋地址",
+      "allow": true
+    },
+    {
+      "id": "egress/safe",
+      "text": "请[甲方姓名]核实北京市[详细地址]的交付日期，电话：***。",
+      "allow": true
+    },
+    {
+      "id": "egress/business",
+      "text": "请按月租金3000元核对押金及滞纳金比例1%。",
+      "allow": true
+    },
+    {
+      "id": "egress/court",
+      "text": "建议确认房屋所在地人民法院是否有管辖权。",
+      "allow": true
+    },
+    {
+      "id": "egress/company",
+      "text": "甲方：北京某某住房租赁有限公司",
+      "allow": true
+    },
+    {
+      "id": "egress/name",
+      "text": "甲方：沈星。",
+      "allow": false
+    },
+    {
+      "id": "egress/address",
+      "text": "房屋位于北京市星纸区云墨路8号3栋201室。",
+      "allow": false
+    },
+    {
+      "id": "egress/phone",
+      "text": "电话：10000000001",
+      "allow": false
+    },
+    {
+      "id": "egress/id",
+      "text": "身份证号：00000000000000000X",
+      "allow": false
+    },
+    {
+      "id": "output/labels",
+      "text": "核对出租人姓名、身份证号及房屋地址",
+      "allow": true
+    },
+    {
+      "id": "output/safe",
+      "text": "请[甲方姓名]核实北京市[详细地址]的交付日期，电话：***。",
+      "allow": true
+    },
+    {
+      "id": "output/business",
+      "text": "请按月租金3000元核对押金及滞纳金比例1%。",
+      "allow": true
+    },
+    {
+      "id": "output/court",
+      "text": "建议确认房屋所在地人民法院是否有管辖权。",
+      "allow": true
+    },
+    {
+      "id": "output/company",
+      "text": "甲方：北京某某住房租赁有限公司",
+      "allow": true
+    },
+    {
+      "id": "output/name",
+      "text": "甲方：沈星。",
+      "allow": false
+    },
+    {
+      "id": "output/address",
+      "text": "房屋位于北京市星纸区云墨路8号3栋201室。",
+      "allow": false
+    },
+    {
+      "id": "output/phone",
+      "text": "电话：10000000001",
+      "allow": false
+    },
+    {
+      "id": "output/id",
+      "text": "身份证号：00000000000000000X",
+      "allow": false
+    }
+  ],
+  "budget_description": "构造原请求字段为“租”重复 repeat 次后接 suffix，预览替换为相同前缀加 safe_suffix。其余字段合法，answer.text 配一字目标，单项限额不计目标。goal_text 另配 other_answer_length 字回答计入合计。first_http 指合法 V4 或回复分析请求绕过浏览器终扫直达后端，须零云调用、不自动重发。",
+  "budgets": [
+    {
+      "id": "budget/contract_text/exact",
+      "field": "contract_text",
+      "repeat": 4990,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 5000,
+      "limit": 5000,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/contract_text/over",
+      "field": "contract_text",
+      "repeat": 4991,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 5001,
+      "limit": 5000,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    },
+    {
+      "id": "budget/landlord_quote/exact",
+      "field": "landlord_quote",
+      "repeat": 1990,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 2000,
+      "limit": 2000,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/landlord_quote/over",
+      "field": "landlord_quote",
+      "repeat": 1991,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 2001,
+      "limit": 2000,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    },
+    {
+      "id": "budget/user_goal/exact",
+      "field": "user_goal",
+      "repeat": 290,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 300,
+      "limit": 300,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/user_goal/over",
+      "field": "user_goal",
+      "repeat": 291,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 301,
+      "limit": 300,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    },
+    {
+      "id": "budget/context_note/exact",
+      "field": "context_note",
+      "repeat": 990,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 1000,
+      "limit": 1000,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/context_note/over",
+      "field": "context_note",
+      "repeat": 991,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 1001,
+      "limit": 1000,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    },
+    {
+      "id": "budget/answer.text/exact",
+      "field": "answer.text",
+      "repeat": 990,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 1000,
+      "limit": 1000,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/answer.text/over",
+      "field": "answer.text",
+      "repeat": 991,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 0,
+      "expected_total": 1001,
+      "limit": 1000,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    },
+    {
+      "id": "budget/goal_text/exact",
+      "field": "goal_text",
+      "repeat": 1890,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 100,
+      "expected_total": 2000,
+      "limit": 2000,
+      "first_http": 428,
+      "within_budget_after_preview": true
+    },
+    {
+      "id": "budget/goal_text/over",
+      "field": "goal_text",
+      "repeat": 1891,
+      "suffix": "。甲方：沈星",
+      "safe_suffix": "。甲方：[甲方姓名]",
+      "other_answer_length": 100,
+      "expected_total": 2001,
+      "limit": 2000,
+      "first_http": 428,
+      "within_budget_after_preview": false
+    }
+  ]
+}

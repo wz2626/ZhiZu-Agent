@@ -7,15 +7,17 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from threading import BoundedSemaphore
 from time import monotonic, perf_counter
 
-from backend.app.core.privacy import redact_pii
+from backend.app.core.privacy import unsafe_egress
 from backend.app.core.model_payload import decode_model_payload
 from backend.app.services.operation_store import OperationBusy, OperationExpired
 
 _deadline = ContextVar("cloud_deadline", default=None)
 _response_byte_budget = ContextVar("cloud_response_byte_budget", default=None)
+_response_stats = ContextVar("cloud_response_stats", default=None)
 logger = logging.getLogger(__name__)
 
 
@@ -54,12 +56,28 @@ def execution_deadline(seconds):
         _deadline.reset(token)
 
 
+@dataclass
+class ResponseStats:
+    """Per-call transport counters. Never retain a request, response or chunk."""
+    started: float = field(default_factory=perf_counter)
+    limit: int | None = None
+    received: int = 0
+    chunks: int = 0
+    last_ms: int | None = None
+    rejection: str | None = None
+
+    def elapsed_ms(self):
+        return round((perf_counter() - self.started) * 1000)
+
+
 @contextmanager
-def cloud_response_budget(max_bytes):
+def cloud_response_budget(max_bytes, *, stats=None):
     token = _response_byte_budget.set(max_bytes)
+    stats_token = _response_stats.set(stats)
     try:
         yield
     finally:
+        _response_stats.reset(stats_token)
         _response_byte_budget.reset(token)
 
 
@@ -72,15 +90,10 @@ def validate_model_messages(messages, *, max_chars=48000):
     # Payload envelope is assembled by the server. Do not treat opaque server
     # IDs as free text: a UUID can coincidentally contain a phone-shaped run.
     data = decode_model_payload(messages[1].content)
-    pending = [data]
-    while pending:
-        value = pending.pop()
-        if isinstance(value, dict):
-            pending.extend(item for key, item in value.items() if key not in {"question_id", "clause_id", "law_id", "evidence_ids"})
-        elif isinstance(value, list):
-            pending.extend(value)
-        elif isinstance(value, str) and redact_pii(value) != value:
-            raise ValueError("unsafe model text field")
+    if unsafe_egress(data, trusted_ids=True) or any(
+        unsafe_egress(message.content) for i, message in enumerate(messages) if i != 1
+    ):
+        raise ValueError("unsafe model text field")
 
 
 def invoke_model(llm, messages, *, max_chars=48000, timings=None):
@@ -98,6 +111,9 @@ def invoke_model(llm, messages, *, max_chars=48000, timings=None):
 class _BoundedStream(httpx.SyncByteStream):
     def __init__(self, stream, limit):
         self.stream, self.limit = stream, limit
+        self.stats = _response_stats.get()
+        if self.stats is not None:
+            self.stats.limit = limit
         self.closed = False
 
     def __iter__(self):
@@ -106,7 +122,13 @@ class _BoundedStream(httpx.SyncByteStream):
             for chunk in self.stream:
                 check_deadline()
                 size += len(chunk)
+                if self.stats is not None:
+                    self.stats.received += len(chunk)
+                    self.stats.chunks += 1
+                    self.stats.last_ms = self.stats.elapsed_ms()
                 if size > self.limit:
+                    if self.stats is not None:
+                        self.stats.rejection = "byte_budget"
                     raise ValueError("cloud response exceeds byte budget")
                 yield chunk
         finally:
@@ -130,6 +152,9 @@ class CloudTransport(httpx.BaseTransport):
         request.headers["Accept-Encoding"] = "identity"
         response = self.transport.handle_request(request)
         if response.headers.get("content-encoding", "identity").lower() != "identity":
+            stats = _response_stats.get()
+            if stats is not None:
+                stats.rejection = "compressed_response"
             response.close()
             raise ValueError("compressed cloud response is not supported")
         max_bytes = _response_byte_budget.get()
